@@ -24,18 +24,24 @@ places. *SRP* is the Statistical Report Program, the national system of record. 
 web/                            the app: Next.js App Router, React, TypeScript, Tailwind, Vitest (as tutor-tracker)
   messages/en.json              every user-visible string (next-intl)
   scripts/check-build.mjs       fails if a production build holds made-up data or its switch
-  src/app/                      pages: / (place picker), places/[id]/summary (Tables 1-5, ours with SRP's beside),
+  src/app/                      pages: / (place picker), places/[id]/[report] (a report from the side list: summary,
+                                the header and Tables 1-5 with SRP's beside ours, or one table: institute,
+                                core-activities, expansion, population, community-development, concentric-circles),
+                                places/[id]/[report]/download.xlsx (that report in SRP's layout for the level),
                                 places/[id]/summary.xlsx (SRP's export for the level), places/[id]/cluster.xlsx (a
                                 cluster and every place in it, a sheet per layout), places/[id]/growth (placeholder),
                                 sign-in, signout, api/health
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
   src/components/report/        one component per SRP table (ReportTable picks it): Table1 (tabs 1a-1d), Table2 (ours
-                                and SRP's columns), FigureList (the header facts, Tables 3-5); report pages are wide
+                                and SRP's columns), CirclesTable (our concentric circles), FigureList (the header facts,
+                                Tables 3-5); ReportFrame and ReportList: the wide report page and its side list
   src/lib/clusterNotebook/      the server-only cluster-notebook client: request.ts (gql(), request as the signed-in
                                 user), api.ts (the documents), madeUp.ts (made-up data), index.ts (what screens import)
   src/lib/excel/                spreadsheets with write-excel-file: merged multi-row headers in SRP's export shape
   src/lib/reports/              exports.ts: a column spec per SRP export (SRP's exact headers -> figure keys);
-                                summary.ts: which rows a level shows, Table 1's parts; srpHeaders.fixture.json: SRP's sample headers and merges
+                                summary.ts: which rows a level shows, Table 1's parts; reports.ts: the side list's
+                                reports and the levels each is for (from cluster-notebook's keys);
+                                srpHeaders.fixture.json: SRP's sample headers and merges
   src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
 bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
 .pre-commit-config.yaml         gitleaks, bin/check_pii.py (staged lines and commit message), eslint on web/
@@ -56,7 +62,10 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
 - Spreadsheets: describe the header as rows of cells with `cols`/`rows` spans (`lib/excel`), and test by reading the
   file back. SRP exports keep SRP's exact header texts and merges (checked against `srpHeaders.fixture.json`), our
   figures only, numbers as numbers, dates as dates, Yes/No, not recorded as an empty cell. The one exception: Region
-  and National Community, which only SRP holds, come from SRP's text (`SRP_ONLY_TEXTS`). A nucleus whose type is
+  and National Community, which only SRP holds, come from SRP's text (`SRP_ONLY_TEXTS`), on the page too, as the value,
+  never compared. A report of one table is the level's layout cut to its header columns and that table's
+  (`tableSpec`); the concentric circles, ours alone, take the nucleus layout's header columns and a circle over its
+  Estimate and Named. A nucleus whose type is
   "Neighborhood" gets the Focus Neighbourhood layout; any other, the Nucleus Summary (owner).
 - Times are shown in the cluster's time zone (`lib/reports/timeZone.ts`, America/New_York, as tutor-tracker).
 - The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.

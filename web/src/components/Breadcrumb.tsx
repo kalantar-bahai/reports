@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReportPlace } from '@/lib/clusterNotebook/types';
+import { reportHref, type ReportId } from '@/lib/reports/reports';
 
-const summaryHref = (id: string) => `/places/${encodeURIComponent(id)}/summary`;
-
-/** Cluster › locality › nucleus, each above the place a link to its summary. */
-export default function Breadcrumb({ places }: { places: ReportPlace[] }) {
+/** Cluster › locality › nucleus, each above the place a link to the same report there. */
+export default function Breadcrumb({ places, report = 'summary' }: { places: ReportPlace[]; report?: ReportId | 'growth' }) {
   const t = useTranslations('place');
   if (places.length < 2) return null;
   return (
@@ -17,7 +16,7 @@ export default function Breadcrumb({ places }: { places: ReportPlace[] }) {
             <li key={p.id} className="flex items-center gap-1">
               {i > 0 && <span aria-hidden="true">›</span>}
               {last ? <span aria-current="page" className="font-semibold text-[#2d3748]">{p.name}</span>
-                : <Link href={summaryHref(p.id)} className="inline-flex min-h-11 items-center font-semibold text-[#2c5282]">{p.name}</Link>}
+                : <Link href={reportHref(p.id, report)} className="inline-flex min-h-11 items-center font-semibold text-[#2c5282]">{p.name}</Link>}
             </li>
           );
         })}
@@ -25,5 +24,3 @@ export default function Breadcrumb({ places }: { places: ReportPlace[] }) {
     </nav>
   );
 }
-
-export { summaryHref };

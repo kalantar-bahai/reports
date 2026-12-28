@@ -3,8 +3,15 @@ import type { ReportFigure, ReportFigureKey, ReportLevel, ReportSummary } from '
 // What a place's summary page shows, worked out from cluster-notebook's keys and figures: which rows, in which table,
 // and whether SRP's figure differs. Only selecting and comparing; every figure is cluster-notebook's.
 
-export type TableId = 'header' | 't1' | 't2' | 't3' | 't4' | 't5';
-export const TABLES: TableId[] = ['header', 't1', 't2', 't3', 't4', 't5'];
+/** SRP's tables, and `cc`, our concentric circles at a nucleus (cluster-notebook #738). */
+export type TableId = 'header' | 't1' | 't2' | 't3' | 't4' | 't5' | 'cc';
+export const TABLES: TableId[] = ['header', 't1', 't2', 't3', 't4', 't5', 'cc'];
+
+/**
+ * Header texts SRP is the only source of: cluster-notebook never holds its own, so it gives SRP's (srpText, #727). They
+ * name where a place is, not a figure: shown, and exported, as the value, never compared.
+ */
+export const SRP_ONLY_TEXTS = new Set(['h.region', 'h.national_community']);
 
 /** A figure's value, ours or SRP's, by its kind. Null is "not recorded". */
 export type Shown = { kind: 'number'; value: number } | { kind: 'yes'; value: boolean } | { kind: 'text'; value: string } | null;
@@ -13,15 +20,18 @@ export interface SummaryRow {
   key: string;
   /** The item, as SRP labels it ("Book 1", "Children's Classes"). */
   item: string;
-  /** Table 2's measure: number, attendance or fof; null elsewhere. */
-  measure: 'number' | 'attendance' | 'fof' | null;
+  /** Table 2's measure (number, attendance, fof) or a circle's (estimate, named); null elsewhere. */
+  measure: Measure | null;
   ours: Shown;
   srp: Shown;
   /** SRP holds a figure and it isn't ours. */
   differs: boolean;
 }
 
-const MEASURE_OF: Record<string, SummaryRow['measure']> = { 'No.': 'number', 'Att.': 'attendance', 'Friends of the Faith': 'fof' };
+export type Measure = 'number' | 'attendance' | 'fof' | 'estimate' | 'named';
+const MEASURE_OF: Record<string, Measure> = {
+  'No.': 'number', 'Att.': 'attendance', 'Friends of the Faith': 'fof', Estimate: 'estimate', Named: 'named',
+};
 
 function shown(f: ReportFigure, side: 'ours' | 'srp'): Shown {
   const [n, y, t] = side === 'ours' ? [f.number, f.yes, f.text] : [f.srpNumber, f.srpYes, f.srpText];
@@ -47,7 +57,8 @@ export function summaryTables({ keys, report }: ReportSummary): SummaryTable[] {
     .flatMap((k): SummaryRow[] => {
       const f = figures.get(k.key);
       if (!f) return [];
-      const [ours, srp] = [shown(f, 'ours'), shown(f, 'srp')];
+      // SRP's text is the value itself where only SRP holds one.
+      const [ours, srp] = SRP_ONLY_TEXTS.has(k.key) ? [shown(f, 'srp'), null] : [shown(f, 'ours'), shown(f, 'srp')];
       return [{ key: k.key, item: k.label[1] || k.label[0], measure: MEASURE_OF[k.label[2]] ?? null, ours, srp, differs: srp !== null && !same(ours, srp) }];
     });
   const titleOf = (table: TableId) => keys.find(k => k.table === table && k.label[0])?.label[0] ?? null;
@@ -79,9 +90,9 @@ export function table1Parts(rows: SummaryRow[]): { id: Table1PartId; rows: Summa
 
 const atLevel = (k: ReportFigureKey, level: ReportLevel) => k.levels.includes(level);
 
-/** Table 2's rows as a grid: one line per activity, a cell per measure. */
-export function activityGrid(rows: SummaryRow[]): { item: string; cells: Partial<Record<'number' | 'attendance' | 'fof', SummaryRow>> }[] {
-  const lines = new Map<string, Partial<Record<'number' | 'attendance' | 'fof', SummaryRow>>>();
+/** Rows as a grid: one line per item (an activity, a circle), a cell per measure. */
+export function activityGrid(rows: SummaryRow[]): { item: string; cells: Partial<Record<Measure, SummaryRow>> }[] {
+  const lines = new Map<string, Partial<Record<Measure, SummaryRow>>>();
   for (const r of rows) {
     if (!lines.has(r.item)) lines.set(r.item, {});
     if (r.measure) lines.get(r.item)![r.measure] = r;

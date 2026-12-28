@@ -17,10 +17,7 @@
     "signInAgain": "Sign in again"
   },
   "place": {
-    "summary": "Summary",
-    "growth": "Growth profile",
     "comingSoon": "This report isn’t ready yet.",
-    "tabs": "Reports",
     "breadcrumb": "Where this place is",
     "dataAsOf": "Data as of {time}",
     "period": "Table 3 counts {start} – {end}.",
@@ -73,7 +70,9 @@
     "measure": {
       "number": "Number",
       "attendance": "Attendance (total)",
-      "fof": "Friends of the faith"
+      "fof": "Friends of the faith",
+      "estimate": "Estimate",
+      "named": "Named"
     },
     "activity": "Activity",
     "fofNote": "Friends of the faith are those attending who are not registered.",
@@ -91,7 +90,8 @@
       "1c": "1c · Books 11–14",
       "1d": "1d · Branch courses",
       "other": "Other courses"
-    }
+    },
+    "circle": "Circle"
   },
   "legal": {
     "privacy": "Privacy Policy",
@@ -121,5 +121,31 @@
     "asIs": "Reports is a volunteer community tool, built to support the statistical reports of community-building activities. It is provided as-is, without warranty of any kind.",
     "use": "Please use it in a way consistent with the role you've been given.",
     "questions": "Questions about these terms? Contact:"
+  },
+  "reports": {
+    "list": "Reports",
+    "menu": "Reports: {name}",
+    "groups": {
+      "current": "Current figures",
+      "overTime": "Over time",
+      "yours": "Your reports"
+    },
+    "names": {
+      "summary": "Summary",
+      "institute": "Training Institute",
+      "core-activities": "Core Activities",
+      "expansion": "Expansion",
+      "population": "Bahá’í Population",
+      "community-development": "Community Development",
+      "concentric-circles": "Concentric Circles",
+      "growth": "Growth Profile"
+    },
+    "yoursLater": "Later: reports you build",
+    "levels": {
+      "CLUSTER": "clusters",
+      "LOCALITY": "localities",
+      "NUCLEUS": "nuclei"
+    },
+    "notHere": "This report is for {levels} only."
   }
 }

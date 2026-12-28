@@ -6,13 +6,13 @@ vi.mock('next/server', () => ({ connection: async () => {} }));
 vi.mock('next/navigation', () => ({ redirect: () => { throw new Error('redirect'); }, useRouter: () => ({ push: () => {} }) }));
 
 import { WithIntl } from '@/test/intl';
-import SummaryPage from './page';
+import ReportPage from './page';
 
 beforeEach(() => vi.stubEnv('MADE_UP_DATA', '1'));
 afterEach(() => vi.unstubAllEnvs());
 
-const render = async (id: string) =>
-  renderToStaticMarkup(<WithIntl>{await SummaryPage({ params: Promise.resolve({ id }) })}</WithIntl>);
+const render = async (id: string, report = 'summary') =>
+  renderToStaticMarkup(<WithIntl>{await ReportPage({ params: Promise.resolve({ id, report }) })}</WithIntl>);
 
 describe('a place summary with made-up data', () => {
   test('a cluster: its header facts, Auxiliary Board members and all five tables', async () => {
@@ -88,7 +88,58 @@ describe('a place summary with made-up data', () => {
     expect(html).toContain('not recorded');
   });
 
-  test('an unknown place, or one not yours to see, says so', async () => {
+  test('an unknown place, or one not yours to see, says so; so does an unknown report', async () => {
     expect(await render('made-up-nowhere')).toContain('This wasn’t found');
+    expect(await render('made-up-cluster', 'nonsense')).toContain('This wasn’t found');
+    // No concentric circles until cluster-notebook has their keys (#738).
+    expect(await render('made-up-nucleus', 'concentric-circles')).toContain('This wasn’t found');
+  });
+
+  test("Region and National Community: SRP's text as the value, never as differing", async () => {
+    const html = await render('made-up-locality');
+    expect(html).toMatch(/Region<\/span><span class="inline-flex flex-col items-end rounded px-1 "><span[^>]*>Made-up Region/);
+    expect(html).not.toContain('SRP has Made-up Region');
+    expect(html).not.toContain('SRP has Made-up Nation');
+  });
+});
+
+const REPORTS = ['summary', 'institute', 'core-activities', 'expansion', 'population', 'community-development'];
+const PLACES = ['made-up-cluster', 'made-up-locality', 'made-up-nucleus'];
+
+describe('each report as its own page', () => {
+  test.each(PLACES.flatMap(p => REPORTS.map(r => [p, r])))('%s: %s renders, in the side list and menu', async (place, report) => {
+    const html = await render(place, report);
+    expect(html).not.toContain('This wasn’t found');
+    expect(html.match(/aria-label="Reports"/g)).toHaveLength(2);
+    // This report is the current one, a link where it has figures here, greyed where it hasn't.
+    const current = html.match(/<(a|span)[^>]*aria-current="page"[^>]*>/g)!.filter(tag => tag.includes('data-report'));
+    expect(current.length).toBe(2);
+    for (const tag of current) expect(tag).toContain(`data-report="${report}"`);
+    expect(html).toContain('Reports: ');
+  });
+
+  test('a table alone, with its own download', async () => {
+    const html = await render('made-up-locality', 'institute');
+    expect(html).toContain('Table 1: Youth and Adults');
+    expect(html).not.toContain('Table 2:');
+    expect(html).not.toContain('About this place');
+    expect(html).toContain('href="/places/made-up-locality/institute/download.xlsx"');
+    expect(html).not.toContain('summary.xlsx');
+  });
+
+  test("one that isn't for this level is greyed, with the levels it is for", async () => {
+    const html = await render('made-up-locality', 'expansion');
+    expect(html).toContain('This report is for clusters only.');
+    expect(html).not.toContain('download.xlsx');
+    expect(html).toMatch(/aria-disabled="true"[^>]*>Expansion<small class="ml-1">· clusters</);
+    expect(await render('made-up-nucleus')).toMatch(/aria-disabled="true"[^>]*>Community Development<small class="ml-1">· clusters and localities</);
+  });
+
+  test('another place keeps the report; another report keeps the place', async () => {
+    const html = await render('made-up-nucleus', 'population');
+    expect(html).toContain('href="/places/made-up-cluster/population"');
+    expect(html).toContain('href="/places/made-up-locality/population"');
+    expect(html).toContain('href="/places/made-up-nucleus/core-activities"');
+    expect(html).toContain('href="/places/made-up-nucleus/growth"');
   });
 });
