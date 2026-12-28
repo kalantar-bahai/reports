@@ -3,8 +3,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { ReportLevel } from '@/lib/clusterNotebook/types';
 import { reportHref, type ReportEntry, type ReportId } from '@/lib/reports/reports';
 
-const ALL = 3;
-
 /**
  * The place's reports by name, grouped (#13): a link each, the place kept. One with no figures at this level is greyed,
  * not hidden, with the levels it is for. A side list on a wide screen; a menu above the report on a phone.
@@ -13,9 +11,9 @@ export default function ReportList({ placeId, current, entries }: { placeId: str
   const t = useTranslations('reports');
   const format = useFormatter();
   const levels = (ls: ReportLevel[]) => format.list(ls.map(l => t(`levels.${l}`)), { type: 'conjunction' });
+  // The levels a report is for are noted only where it is greyed (owner).
   const item = (id: ReportId | 'growth', applies: boolean, note: string | null) => {
     const name = t(`names.${id}`);
-    const small = note && <small className={`ml-1 ${id === current ? 'text-[#e2e8f0]' : 'text-[#718096]'}`}>· {note}</small>;
     if (!applies) {
       const here = id === current;
       return (
@@ -29,7 +27,7 @@ export default function ReportList({ placeId, current, entries }: { placeId: str
       <li key={id}>
         <Link href={reportHref(placeId, id)} aria-current={id === current ? 'page' : undefined} data-report={id}
           className={`flex min-h-11 items-center rounded-[6px] px-3 py-2 ${id === current ? 'bg-[#2c5282] font-semibold text-white' : 'text-[#2d3748] hover:bg-[#e2e8f0]'}`}>
-          <span>{name}{small}</span>
+          <span>{name}</span>
         </Link>
       </li>
     );
@@ -39,7 +37,7 @@ export default function ReportList({ placeId, current, entries }: { placeId: str
     <div className="flex flex-col gap-4 text-[14px]">
       <div>
         <h3 className={heading}>{t('groups.current')}</h3>
-        <ul>{entries.map(e => item(e.id, e.applies, e.levels.length < ALL ? levels(e.levels) : null))}</ul>
+        <ul>{entries.map(e => item(e.id, e.applies, levels(e.levels)))}</ul>
       </div>
       <div>
         <h3 className={heading}>{t('groups.overTime')}</h3>
