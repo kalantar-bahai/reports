@@ -18,6 +18,15 @@ export const getMe = async () => (await source()).getMe();
 export const getReportSummary = async (placeId: string) => (await source()).getReportSummary(placeId);
 export const getOpenablePlaces = async () => (await source()).getOpenablePlaces();
 export const getClusterReport = async (clusterId: string) => (await source()).getClusterReport(clusterId);
+export const getGrowthProfile = async (placeId: string) => (await source()).getGrowthProfile(placeId);
+export const refreshCycleFigures = async (cycleId: string, placeId: string) => (await source()).refreshCycleFigures(cycleId, placeId);
+export const finalizeCycleFigures = async (cycleId: string, placeId: string) => (await source()).finalizeCycleFigures(cycleId, placeId);
+export const reopenCycleFigures = async (cycleId: string, placeId: string, reason: string) =>
+  (await source()).reopenCycleFigures(cycleId, placeId, reason);
+export const setCycleComment = async (cycleId: string, placeId: string, text: string | null) =>
+  (await source()).setCycleComment(cycleId, placeId, text);
+export const editCycleDates = async (clusterId: string, start: string, end: string, cycleId: string | null) =>
+  (await source()).editCycleDates(clusterId, start, end, cycleId);
 
 /** How to address the person: nickname, else first name, else family name. */
 export function displayName(me: Me): string {

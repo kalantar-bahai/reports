@@ -29,9 +29,13 @@ web/                            the app: Next.js App Router, React, TypeScript, 
                                 core-activities, expansion, population, community-development, concentric-circles),
                                 places/[id]/[report]/download.xlsx (that report in SRP's layout for the level),
                                 places/[id]/summary.xlsx (SRP's export for the level), places/[id]/cluster.xlsx (a
-                                cluster and every place in it, a sheet per layout), places/[id]/growth (placeholder),
+                                cluster and every place in it, a sheet per layout), places/[id]/growth (the growth
+                                profile: the current cycle and its buttons, server actions in actions.ts; each table a
+                                row per cycle), places/[id]/growth/download.xlsx (SRP's Cluster Growth Profile layout),
                                 sign-in, signout, api/health
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
+  src/components/growth/        the growth profile: GrowthTable (a table over the cycles), CyclePanel (a cycle's status and
+                                buttons, the next cycle, the comments), CycleControls (the buttons, client side)
   src/components/report/        one component per SRP table (ReportTable picks it): Table1 (tabs 1a-1d), Table2 (ours
                                 and SRP's columns), CirclesTable (our concentric circles), FigureList (the header facts,
                                 Tables 3-5); ReportFrame and ReportList: the wide report page and its side list
@@ -40,7 +44,8 @@ web/                            the app: Next.js App Router, React, TypeScript, 
   src/lib/excel/                spreadsheets with write-excel-file: merged multi-row headers in SRP's export shape
   src/lib/reports/              exports.ts: a column spec per SRP export (SRP's exact headers -> figure keys);
                                 summary.ts: which rows a level shows, Table 1's parts; reports.ts: the side list's
-                                reports and the levels each is for (from cluster-notebook's keys);
+                                reports and the levels each is for (from cluster-notebook's keys); growth.ts: the
+                                growth profile's rows, tables and panels;
                                 srpHeaders.fixture.json: SRP's sample headers and merges
   src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
 bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
@@ -67,6 +72,11 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
   (`tableSpec`); the concentric circles, ours alone, take the nucleus layout's header columns and a circle over its
   Estimate and Named. A nucleus whose type is
   "Neighborhood" gets the Focus Neighbourhood layout; any other, the Nucleus Summary (owner).
+- The growth profile (#18): cluster-notebook's cycles (`reportCycles`), frozen once final. Its `can*` flags decide which
+  buttons show; its refusals come back as codes (`growth.error` in the messages). The page shows ours only, a row per
+  cycle, oldest at the top. The Excel is SRP's Cluster Growth Profile (sheets Latest Cycle and All Cycles, checked
+  against the fixture) plus a Status column of ours; a locality's or a nucleus's takes its summary's place columns.
+  Made-up cycles live in memory (`resetMadeUpCycles` for tests), so the buttons work in dev.
 - Times are shown in the cluster's time zone (`lib/reports/timeZone.ts`, America/New_York, as tutor-tracker).
 - The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.
 - Activity screens and the place picker come from activity-ui (`@kalantar-bahai/activity-ui`, pinned to the tag
@@ -76,6 +86,8 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
 
 - Never commit or paste personal data (names, emails, phones, addresses, srp-client uuids) into code, tests,
   commits, issues or pull requests. Tests and examples use made-up data only.
+- No real place names either (clusters, localities, nuclei, regions) in any repository text: issues, pull requests,
+  commits, docs, tests. Use placeholders, as for people (owner, 2026-12-28).
 - Exports (spreadsheets, PDF) are personal data leaving our systems: counts only until the owner's export rules are
   in cluster-notebook's `docs/authorization-rules.md`.
 - Every commit is vetted: review the staged diff and message, and let the pre-commit hooks run (never

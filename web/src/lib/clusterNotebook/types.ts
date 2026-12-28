@@ -60,12 +60,62 @@ export interface ReportSummary { keys: ReportFigureKey[]; report: ReportFigures 
 /** A cluster or a locality the caller may open. */
 export interface OpenablePlace { id: string; name: string; type: 'CLUSTER' | 'LOCALITY' | 'SETTING' }
 
+export type CycleStatus = 'NONE' | 'PRELIMINARY' | 'FINAL';
+
+/** One of a cluster's cycles, with one place's figures and comment for it (cluster-notebook #722). */
+export interface ReportCycle {
+  /** Null for the next cycle, not stored yet (isNext). */
+  id: string | null;
+  clusterId: string;
+  placeId: string;
+  start: string;
+  end: string;
+  /** Null for the next cycle. */
+  source: 'SRP_IMPORT' | 'HERE' | null;
+  isNext: boolean;
+  /** Its last day is past: it may be finalized. */
+  ended: boolean;
+  /** A cycle made here is finalized by itself on this date if nobody did; null for an imported one. */
+  finalByItselfOn: string | null;
+  status: CycleStatus;
+  figuresSource: 'COMPUTED' | 'SRP_IMPORT' | null;
+  computedAt: string | null;
+  finalizedAt: string | null;
+  finalizedAutomatically: boolean;
+  reopenedAt: string | null;
+  reopenReason: string | null;
+  /** Every key, in reportFigureKeys' order; empty while status is NONE. */
+  figures: ReportFigure[];
+  comment: string | null;
+  commentUpdatedAt: string | null;
+  canRefresh: boolean;
+  canFinalize: boolean;
+  canReopen: boolean;
+  canComment: boolean;
+  canEditDates: boolean;
+}
+
+/** A place's growth profile: its summary (name, place, keys) and its cycles, newest first. */
+export interface GrowthProfile { summary: ReportSummary; cycles: ReportCycle[] }
+
+/** What the growth profile's buttons do; each answers cluster-notebook's updated cycle. */
+export interface CycleActions {
+  refreshCycleFigures(cycleId: string, placeId: string): Promise<ReportCycle>;
+  finalizeCycleFigures(cycleId: string, placeId: string): Promise<ReportCycle>;
+  reopenCycleFigures(cycleId: string, placeId: string, reason: string): Promise<ReportCycle>;
+  setCycleComment(cycleId: string, placeId: string, text: string | null): Promise<ReportCycle>;
+  /** No cycleId: store the next cycle with these dates. */
+  editCycleDates(clusterId: string, start: string, end: string, cycleId: string | null): Promise<ReportCycle>;
+}
+
 /** What the app reads from cluster-notebook: the API (api.ts), or made-up data (madeUp.ts). */
-export interface ReportsData {
+export interface ReportsData extends CycleActions {
   getMe(): Promise<Me | null>;
   /** Null when the place is unknown or not the caller's to see. */
   getReportSummary(placeId: string): Promise<ReportSummary | null>;
   getOpenablePlaces(): Promise<OpenablePlace[]>;
   /** A cluster's file: the cluster's figures, then its localities', then its nuclei's. Empty for anything but a cluster. */
   getClusterReport(clusterId: string): Promise<ReportFigures[]>;
+  /** Null when the place is unknown or not the caller's to see. */
+  getGrowthProfile(placeId: string): Promise<GrowthProfile | null>;
 }

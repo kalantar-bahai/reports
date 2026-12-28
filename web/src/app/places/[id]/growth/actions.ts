@@ -1,0 +1,64 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import {
+  ClusterNotebookCodedError, ClusterNotebookForbiddenError, editCycleDates, finalizeCycleFigures, NotFoundError,
+  refreshCycleFigures, reopenCycleFigures, setCycleComment,
+} from '@/lib/clusterNotebook';
+import { isSignedIn } from '@/lib/session';
+
+// The growth profile's buttons (#18). cluster-notebook decides who may do what and when; its refusal comes back as its
+// code, for the page to say in words.
+
+/** What went wrong: cluster-notebook's code, or signedOut / failed; null when it was done. */
+export type CycleResult = string | null;
+
+/** Codes the page has words for; any other is "failed". */
+const CODES = new Set(['FORBIDDEN', 'NOT_FOUND', 'CYCLE_FINAL', 'CYCLE_NOT_ENDED', 'IMPORTED', 'NOT_IN_CLUSTER', 'BAD_DATES',
+  'OVERLAP', 'CYCLE_ENDED']);
+
+const id = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 200;
+const date = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
+
+async function act(what: string, placeId: string, valid: boolean, run: () => Promise<unknown>): Promise<CycleResult> {
+  if (!(await isSignedIn())) return 'signedOut';
+  if (!valid) return 'failed';
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof ClusterNotebookForbiddenError) return 'FORBIDDEN';
+    if (error instanceof NotFoundError) return 'NOT_FOUND';
+    if (error instanceof ClusterNotebookCodedError && CODES.has(error.code)) return error.code;
+    console.error(`${what} failed`, error);
+    return 'failed';
+  }
+  revalidatePath(`/places/${encodeURIComponent(placeId)}/growth`);
+  return null;
+}
+
+export async function refreshAction(cycleId: string, placeId: string): Promise<CycleResult> {
+  return act('refreshCycleFigures', placeId, id(cycleId) && id(placeId), () => refreshCycleFigures(cycleId, placeId));
+}
+
+export async function finalizeAction(cycleId: string, placeId: string): Promise<CycleResult> {
+  return act('finalizeCycleFigures', placeId, id(cycleId) && id(placeId), () => finalizeCycleFigures(cycleId, placeId));
+}
+
+/** Reopens final figures; the reason is required. */
+export async function reopenAction(cycleId: string, placeId: string, reason: string): Promise<CycleResult> {
+  return act('reopenCycleFigures', placeId, id(cycleId) && id(placeId) && text(reason, 2000) && reason.trim() !== '',
+    () => reopenCycleFigures(cycleId, placeId, reason.trim()));
+}
+
+/** Sets the place's comment on a cycle, as typed; blank clears it. */
+export async function commentAction(cycleId: string, placeId: string, comment: string): Promise<CycleResult> {
+  return act('setCycleComment', placeId, id(cycleId) && id(placeId) && text(comment, 10_000),
+    () => setCycleComment(cycleId, placeId, comment.trim() === '' ? null : comment));
+}
+
+/** Changes a cycle's dates, or (no cycleId) stores the next cycle with these. */
+export async function editDatesAction(clusterId: string, placeId: string, cycleId: string | null, start: string, end: string): Promise<CycleResult> {
+  return act('editCycleDates', placeId, id(clusterId) && id(placeId) && (cycleId === null || id(cycleId)) && date(start) && date(end),
+    () => editCycleDates(clusterId, start, end, cycleId));
+}

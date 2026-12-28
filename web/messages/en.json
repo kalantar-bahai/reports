@@ -17,7 +17,6 @@
     "signInAgain": "Sign in again"
   },
   "place": {
-    "comingSoon": "This report isn’t ready yet.",
     "breadcrumb": "Where this place is",
     "dataAsOf": "Data as of {time}",
     "period": "Table 3 counts {start} – {end}.",
@@ -91,7 +90,9 @@
       "1d": "1d · Branch courses",
       "other": "Other courses"
     },
-    "circle": "Circle"
+    "circle": "Circle",
+    "status": "Status",
+    "measures": "Measures"
   },
   "legal": {
     "privacy": "Privacy Policy",
@@ -147,5 +148,74 @@
       "NUCLEUS": "nuclei"
     },
     "notHere": "This report is for {levels} only."
+  },
+  "growth": {
+    "subtitle": "One row per cycle. Final cycles never change.",
+    "cycles": "Cycles",
+    "range": {
+      "4": "Last 4",
+      "8": "Last 8",
+      "all": "All (since {first})",
+      "allNone": "All"
+    },
+    "current": "Current cycle · {start} – {end}",
+    "cycle": "Cycle · {start} – {end}",
+    "next": "Next cycle · {start} – {end}",
+    "noCycles": "This cluster has no cycles yet.",
+    "noRows": "No cycle has figures here yet.",
+    "status": {
+      "none": "No figures yet",
+      "preliminary": "Preliminary · last refreshed {time}",
+      "finalBy": "becomes final by itself {date} if not finalized",
+      "final": "Final · finalized {time}",
+      "finalByItself": "Final by itself on {date}",
+      "fromSrp": "Final · SRP’s own figures, imported",
+      "reopened": "Reopened {time}: {reason}"
+    },
+    "source": {
+      "SRP_IMPORT": "From SRP",
+      "COMPUTED": "Computed here"
+    },
+    "row": {
+      "fromSrp": "From SRP",
+      "final": "Final",
+      "finalByItself": "Final",
+      "preliminary": "Preliminary",
+      "none": "No figures"
+    },
+    "cycleEnding": "Cycle ending",
+    "buttons": {
+      "refresh": "Refresh figures",
+      "finalize": "Refresh and finalize",
+      "comment": "Edit comment",
+      "addComment": "Add comment",
+      "reopen": "Reopen",
+      "editDates": "Edit dates",
+      "save": "Save",
+      "cancel": "Cancel",
+      "working": "Working…"
+    },
+    "buttonsNote": "Only people who may edit at this place see these buttons. Refresh as late data comes in; finalizing refreshes once more. Once final, the figures and the comment no longer change.",
+    "comment": "Comment",
+    "reason": "Why reopen? (required)",
+    "reopenConfirm": "Reopen the figures",
+    "start": "First day",
+    "end": "Last day",
+    "comments": "Cycle comments",
+    "draft": "draft",
+    "noComment": "No comment.",
+    "error": {
+      "FORBIDDEN": "You may not do this here.",
+      "NOT_FOUND": "This cycle or place wasn’t found. Reload the page.",
+      "CYCLE_FINAL": "These figures are final. Reopen them first.",
+      "CYCLE_NOT_ENDED": "A cycle can be finalized once it has ended.",
+      "IMPORTED": "SRP’s imported figures aren’t worked out here. Finalize them as they are.",
+      "NOT_IN_CLUSTER": "This place isn’t in the cycle’s cluster.",
+      "BAD_DATES": "Those dates can’t be used. A cycle ends after it starts and not before today, and one that has begun keeps its first day.",
+      "OVERLAP": "Cycles can’t overlap.",
+      "CYCLE_ENDED": "This cycle has ended. Its dates no longer change.",
+      "signedOut": "Sign in again to do this.",
+      "failed": "That didn’t work. Try again."
+    }
   }
 }
