@@ -17,7 +17,7 @@ const summary = (level: 'CLUSTER' | 'LOCALITY'): ReportSummary => ({
     key('t5.has_feast', 't5', ['5.', 'Has 19 Day Feast', ''], ['LOCALITY'], 'YES_NO'),
   ],
   report: {
-    placeId: 'made-up-p', name: 'P', level, path: ['P'], start: '2026-09-28', end: '2026-12-27', computedAt: '2026-12-27T00:00:00Z',
+    placeId: 'made-up-p', name: 'P', level, nucleusType: null, path: ['P'], places: [], children: [], start: '2026-09-28', end: '2026-12-27', computedAt: '2026-12-27T00:00:00Z',
     auxiliaryBoardMembers: [],
     figures: [
       fig('t1.book_1', 'NUMBER', { number: 4, srpNumber: 4 }),

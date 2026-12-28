@@ -23,6 +23,10 @@ describe('a place summary with made-up data', () => {
     expect(html).toContain('Devotional Meetings');
     expect(html).toContain('No. of Loc. With Home Visits');
     expect(html).toContain('href="/places/made-up-cluster/summary.xlsx"');
+    expect(html).toContain('href="/places/made-up-cluster/cluster.xlsx"');
+    // The places below it, to open.
+    expect(html).toContain('href="/places/made-up-locality/summary"');
+    expect(html).toContain('href="/places/made-up-hamlet/summary"');
   });
 
   test('a locality: no Table 3, Table 5 as yes or no, and the breadcrumb from its cluster', async () => {
@@ -30,8 +34,10 @@ describe('a place summary with made-up data', () => {
     expect(html).toContain('Table 5');
     expect(html).not.toContain('Table 3');
     expect(html).toContain('Has Home Visits');
-    expect(html).toMatch(/Made-up Cluster[^]*›[^]*Made-up Town/);
+    expect(html).toMatch(/href="\/places\/made-up-cluster\/summary"[^>]*>Made-up Cluster<\/a>[^]*›[^]*aria-current="page"[^>]*>Made-up Town/);
     expect(html).not.toContain('Auxiliary Board members');
+    expect(html).not.toContain('cluster.xlsx');
+    expect(html).toContain('href="/places/made-up-nucleus/summary"');
   });
 
   test('a nucleus: Tables 1, 2 and 4 only, and no devotional meetings', async () => {
@@ -40,6 +46,9 @@ describe('a place summary with made-up data', () => {
     for (const table of ['Table 3', 'Table 5']) expect(html).not.toContain(table);
     expect(html).not.toContain('Devotional Meetings');
     expect(html).toContain('Children&#x27;s Classes');
+    // Up to its locality and cluster, both links.
+    expect(html).toContain('href="/places/made-up-locality/summary"');
+    expect(html).toContain('href="/places/made-up-cluster/summary"');
   });
 
   test("the owner's words for attendance, SRP's figure beside ours, and when the data is from", async () => {
@@ -49,7 +58,9 @@ describe('a place summary with made-up data', () => {
     expect(html).toContain('Friends of the faith are those attending who are not registered.');
     expect(html).toContain('SRP has');
     expect(html).toContain('bg-[#fefcbf]');
-    expect(html).toContain('Data as of Dec 27, 2026, 2:05');
+    // In the cluster's own time: 14:05 UTC is 9:05 in New York.
+    expect(html).toContain('Data as of Dec 27, 2026, 9:05');
+    expect(html).toContain('EST');
     // Not recorded is a dash, said to screen readers.
     expect(html).toContain('not recorded');
   });

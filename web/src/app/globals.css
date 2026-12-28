@@ -18,5 +18,6 @@
 .signin-btn { width: 100%; background: #2c5282; color: white; border: none; padding: 11px 24px; border-radius: 8px; font-size: 15px; cursor: pointer; }
 
 .btn-primary { border-radius: 8px; background: #2c5282; color: white; font-weight: 600; }
-.btn-primary:disabled { opacity: 0.55; }
+.btn-secondary { border-radius: 8px; border: 1px solid #2c5282; background: white; color: #2c5282; font-size: 15px; font-weight: 600; }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.55; }
 :focus-visible { outline: 3px solid #ed8936; outline-offset: 2px; }
