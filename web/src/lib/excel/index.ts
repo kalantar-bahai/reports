@@ -7,13 +7,16 @@ import writeXlsxFile, { type Cell, type Row } from 'write-excel-file/node';
 /** One header cell: its text, and how many columns and rows it covers (1 each by default). */
 export interface HeaderCell { text: string; cols?: number; rows?: number }
 
-export type Value = string | number | null;
+/** A Date is written as a date cell (yyyy-mm-dd), not as text. */
+export type Value = string | number | Date | null;
 
 export interface SheetSpec {
   name: string;
   /** Header rows, top to bottom. A cell covered by a merge from above or the left is skipped, as in HTML tables. */
   header: HeaderCell[][];
   rows: Value[][];
+  /** Keep the header rows in view when scrolling. SRP's exports don't, so theirs leave it off. */
+  freezeHeader?: boolean;
 }
 
 /** Places the header cells on a grid: their top-left row and column (1-based). */
@@ -47,11 +50,16 @@ function headerRows(header: HeaderCell[][]): Row[] {
   return grid;
 }
 
+function cellOf(value: Value): Cell {
+  if (value === null) return null;
+  return value instanceof Date ? { value, type: Date, format: 'yyyy-mm-dd' } : { value };
+}
+
 /** The workbook as .xlsx bytes. */
 export async function writeWorkbook(sheets: SheetSpec[]): Promise<Buffer> {
   return writeXlsxFile(sheets.map(spec => ({
     sheet: spec.name,
-    data: [...headerRows(spec.header), ...spec.rows.map(values => values.map(value => (value === null ? null : { value })))],
-    stickyRowsCount: spec.header.length,
+    data: [...headerRows(spec.header), ...spec.rows.map(values => values.map(cellOf))],
+    ...(spec.freezeHeader ? { stickyRowsCount: spec.header.length } : {}),
   }))).toBuffer();
 }

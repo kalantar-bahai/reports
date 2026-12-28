@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const FORBIDDEN = ['made-up-', 'MADE_UP_DATA', 'Sam Placeholder'];
+const FORBIDDEN = ['made-up-', 'MADE_UP_DATA', 'Made-up Board Member'];
 // In every build: finding it shows that the search looks in the right files.
 const EXPECTED = 'cluster-notebook denied this request';
 

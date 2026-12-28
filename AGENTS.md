@@ -24,12 +24,15 @@ places. *SRP* is the Statistical Report Program, the national system of record. 
 web/                            the app: Next.js App Router, React, TypeScript, Tailwind, Vitest (as tutor-tracker)
   messages/en.json              every user-visible string (next-intl)
   scripts/check-build.mjs       fails if a production build holds made-up data or its switch
-  src/app/                      pages: / (who you are), places/[id]/summary and places/[id]/growth (placeholders),
+  src/app/                      pages: / (place picker), places/[id]/summary (Tables 1-5, ours with SRP's beside),
+                                places/[id]/summary.xlsx (SRP's export for the level), places/[id]/growth (placeholder),
                                 sign-in, signout, api/health
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
   src/lib/clusterNotebook/      the server-only cluster-notebook client: request.ts (gql(), request as the signed-in
                                 user), api.ts (the documents), madeUp.ts (made-up data), index.ts (what screens import)
   src/lib/excel/                spreadsheets with write-excel-file: merged multi-row headers in SRP's export shape
+  src/lib/reports/              exports.ts: a column spec per SRP export (SRP's exact headers -> figure keys);
+                                summary.ts: which rows a level shows; srpHeaders.fixture.json: SRP's sample headers and merges
   src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
 bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
 .pre-commit-config.yaml         gitleaks, bin/check_pii.py (staged lines and commit message), eslint on web/
@@ -48,7 +51,11 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
   export it from `index.ts`; screens import only from `@/lib/clusterNotebook`.
 - Null from cluster-notebook means "not recorded": never show it as 0.
 - Spreadsheets: describe the header as rows of cells with `cols`/`rows` spans (`lib/excel`), and test by reading the
-  file back.
+  file back. SRP exports keep SRP's exact header texts and merges (checked against `srpHeaders.fixture.json`), our
+  figures only, numbers as numbers, dates as dates, Yes/No, not recorded as an empty cell.
+- The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.
+- Activity screens and the place picker come from activity-ui (`@kalantar-bahai/activity-ui`, pinned to the tag
+  tutor-tracker uses).
 
 ## Personal data
 
