@@ -60,10 +60,10 @@ export default function GrowthTable({ table }: { table: Table }) {
   // Table 2 and the circles: a tab per measure (No., Att., Friends of the Faith; Estimate, Named), a column per item,
   // so a laptop shows it without scrolling sideways.
   const measures = [...new Set(table.columns.flatMap(c => (c.measure ? [c.measure] : [])))];
-  if (measures.length === 0) return <CycleTable columns={table.columns} lines={table.lines} caption={table.title} />;
+  if (measures.length === 0) return <CycleTable columns={table.columns} lines={table.lines} caption={table.title ?? t('header')} />;
   const parts = measures.map(m => ({
     id: m, tab: t(`measure.${m}`),
-    panel: <CycleTable columns={table.columns.filter(c => c.measure === m)} lines={table.lines} caption={`${table.title} · ${t(`measure.${m}`)}`} />,
+    panel: <CycleTable columns={table.columns.filter(c => c.measure === m)} lines={table.lines} caption={`${table.title ?? t('header')} · ${t(`measure.${m}`)}`} />,
   }));
   return <PartTabs label={t('measures')} parts={parts} />;
 }

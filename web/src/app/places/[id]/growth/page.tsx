@@ -27,8 +27,8 @@ export default async function GrowthPage({ params, searchParams }: {
   await requireSignedIn();
   const { id } = await params;
   const range = rangeOf((await searchParams).cycles);
-  const [t, r, place, app, format] = [await getTranslations('growth'), await getTranslations('reports'), await getTranslations('place'),
-    await getTranslations('app'), await getFormatter()];
+  const [t, r, place, tableNames, app, format] = [await getTranslations('growth'), await getTranslations('reports'), await getTranslations('place'),
+    await getTranslations('tables'), await getTranslations('app'), await getFormatter()];
   const profile = await load('getGrowthProfile', () => getGrowthProfile(id));
   if (profile.problem || !profile.data) {
     return <><AppHeader title={app('name')} back="/" /><Page><ProblemCard problem={profile.problem ?? 'notFound'} /></Page></>;
@@ -63,7 +63,7 @@ export default async function GrowthPage({ params, searchParams }: {
       {next && <NextCycle cycle={next} />}
       {ranges}
       {rows.length === 0 ? <Card><p className="p-4 text-[15px]">{t('noRows')}</p></Card>
-        : tables.map(x => <Card key={x.table} title={x.title}><GrowthTable table={x} /></Card>)}
+        : tables.map(x => <Card key={x.table} title={x.title ?? tableNames('header')}><GrowthTable table={x} /></Card>)}
       {rows.length > 0 && (
         <Card title={t('comments')}><CycleComments cycles={commentCycles(rows)} /></Card>
       )}
