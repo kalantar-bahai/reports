@@ -1,0 +1,6 @@
+# Specs and plans stay local.
+docs/
+tmp/
+__pycache__/
+# Keys files, wherever they are put.
+.env*
