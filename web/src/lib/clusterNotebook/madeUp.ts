@@ -165,8 +165,11 @@ function cycleOf(c: MadeUpCycle, place: MadeUpPlace): ReportCycle {
   const final = state.status === 'FINAL';
   const imported = state.figuresSource === 'SRP_IMPORT';
   // Ours only: a cycle's figures carry no SRP side, but for the texts only SRP holds.
+  // The cluster's milestone over time: 1 until 2025, then 2, then 3 from the current cycle.
+  const milestone = c.start < '2025-01-01' ? 'Milestone 1' : c.end < MADE_UP_TODAY ? 'Milestone 2' : 'Milestone 3';
   const cycleFigures = state.status === 'NONE' ? [] : figures(place, `:${c.start}:${refreshes}`).map(f =>
-    f.kind === 'TEXT' && SRP_TEXTS[f.key] ? f : { ...f, srpNumber: null, srpYes: null, srpText: null, srpReadAt: null });
+    f.kind === 'TEXT' && SRP_TEXTS[f.key] ? f
+      : { ...f, text: f.key === 'h.milestone' && f.text ? milestone : f.text, srpNumber: null, srpYes: null, srpText: null, srpReadAt: null });
   return {
     id: c.id, clusterId: PLACES[0].id, placeId: place.id, start: c.start, end: c.end, source: c.source, isNext: false, ended,
     finalByItselfOn: c.source === 'HERE' ? addDays(c.end, 10) : null, ...state, figures: cycleFigures,

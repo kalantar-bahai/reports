@@ -62,15 +62,17 @@ describe('the tables', () => {
   test("a column per key at the level, a line per cycle; SRP's growth profile titles where given", () => {
     const rows = cycleRows(CYCLES, '4');
     const cluster = growthTables(MADE_UP_KEYS, 'CLUSTER', rows, { t3: 'Table 3: Expansion during Cycles of Activities' });
-    expect(cluster.map(t => t.table)).toEqual(['t1', 't2', 't3', 't4', 't5']);
+    expect(cluster.map(t => t.table)).toEqual(['header', 't1', 't2', 't3', 't4', 't5']);
+    // Of the header facts, only Stage of Development, which SRP's growth profile has per cycle; no title of SRP's.
+    expect(cluster[0]).toMatchObject({ title: null, columns: [{ key: 'h.milestone', item: 'Stage of Development', measure: null }] });
     expect(cluster.find(t => t.table === 't3')?.title).toBe('Table 3: Expansion during Cycles of Activities');
-    const t1 = cluster[0];
+    const t1 = cluster[1];
     expect(t1.lines.map(l => l.values['t1.book_1'])).toEqual([2, 5, 8, 11].map(value => ({ kind: 'number', value })));
     // A key the cycle didn't freeze is not recorded, never 0.
     expect(t1.lines[0].values['t1.book_2']).toBeNull();
     expect(growthTables(MADE_UP_KEYS, 'NUCLEUS', rows).map(t => t.table)).toEqual(['t1', 't2', 't4', 'cc']);
     expect(growthTables(MADE_UP_KEYS, 'LOCALITY', rows).map(t => t.table)).toEqual(['t1', 't2', 't4', 't5']);
-    const t2 = cluster[1];
+    const t2 = cluster[2];
     expect(t2.columns.slice(0, 3).map(c => [c.item, c.measure])).toEqual([
       ['Devotional Meetings', 'number'], ['Devotional Meetings', 'attendance'], ['Devotional Meetings', 'fof'],
     ]);

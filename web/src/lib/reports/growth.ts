@@ -5,8 +5,12 @@ import { atLevel, MEASURE_OF, shown, type Measure, type Shown, type TableId } fr
 // row per cycle, oldest at the top as SRP reads them. Only choosing and arranging; every figure is cluster-notebook's,
 // frozen with its cycle.
 
-/** The tables, in SRP's order, with our concentric circles after them at a nucleus. The header facts are left out. */
-const GROWTH_TABLES: TableId[] = ['t1', 't2', 't3', 't4', 't5', 'cc'];
+/**
+ * The tables, in SRP's order, with our concentric circles after them at a nucleus. First, the header facts SRP's growth
+ * profile has per cycle: Stage of Development (its "Milestone Passed"), where the level has it (#20).
+ */
+const GROWTH_TABLES: TableId[] = ['header', 't1', 't2', 't3', 't4', 't5', 'cc'];
+const HEADER_KEYS = new Set(['h.milestone']);
 
 /** How many cycles the page shows: SRP's 4 by default, 8, or every one. */
 export type CycleRange = '4' | '8' | 'all';
@@ -26,8 +30,8 @@ export interface GrowthLine { cycle: ReportCycle; values: Record<string, Shown> 
 
 export interface GrowthTable {
   table: TableId;
-  /** SRP's title, from cluster-notebook's labels. */
-  title: string;
+  /** SRP's title, from cluster-notebook's labels; null for the header facts. */
+  title: string | null;
   columns: GrowthColumn[];
   lines: GrowthLine[];
 }
@@ -44,7 +48,7 @@ export function cycleRows(cycles: ReportCycle[], range: CycleRange): ReportCycle
  */
 export function growthTables(keys: ReportFigureKey[], level: ReportLevel, rows: ReportCycle[], titles: Partial<Record<TableId, string>> = {}): GrowthTable[] {
   return GROWTH_TABLES.flatMap((table): GrowthTable[] => {
-    const ofTable = keys.filter(k => k.table === table && atLevel(k, level));
+    const ofTable = keys.filter(k => k.table === table && atLevel(k, level) && (table !== 'header' || HEADER_KEYS.has(k.key)));
     if (ofTable.length === 0) return [];
     const columns = ofTable.map(k => ({ key: k.key, item: k.label[1] || k.label[0], measure: MEASURE_OF[k.label[2]] ?? null }));
     const lines = rows.map(cycle => {
@@ -56,7 +60,7 @@ export function growthTables(keys: ReportFigureKey[], level: ReportLevel, rows: 
       }
       return { cycle, values };
     });
-    return [{ table, title: titles[table] ?? ofTable.find(k => k.label[0])?.label[0] ?? table, columns, lines }];
+    return [{ table, title: titles[table] ?? ofTable.find(k => k.label[0])?.label[0] ?? null, columns, lines }];
   });
 }
 

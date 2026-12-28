@@ -49,6 +49,15 @@ describe('a growth profile with made-up data', () => {
     expect(rowsOf(await render('made-up-cluster', '8'))).toHaveLength(8);
   });
 
+  test("a cluster's Stage of Development per cycle, first, under About this place; none below a cluster", async () => {
+    const html = await render('made-up-cluster', 'all');
+    expect(html.indexOf('About this place')).toBeLessThan(html.indexOf('Table 1:'));
+    expect(html).toContain('Stage of Development');
+    expect(html).toMatch(/data-cycle="2024-08-01"[^]*?From SRP[^]*?Milestone 1/);
+    expect(html).toMatch(/data-cycle="2026-11-01"[^]*?Preliminary[^]*?Milestone 3/);
+    expect(await render('made-up-locality')).not.toContain('Stage of Development');
+  });
+
   test('a locality: only the cycles worked out for it, no Table 3, Table 5 as Yes or No', async () => {
     const html = await render('made-up-locality', 'all');
     expect(rowsOf(html)).toEqual(['2026-02-01', '2026-05-01', '2026-08-01', '2026-11-01']);
