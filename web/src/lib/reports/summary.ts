@@ -29,11 +29,11 @@ export interface SummaryRow {
 }
 
 export type Measure = 'number' | 'attendance' | 'fof' | 'estimate' | 'named';
-const MEASURE_OF: Record<string, Measure> = {
+export const MEASURE_OF: Record<string, Measure> = {
   'No.': 'number', 'Att.': 'attendance', 'Friends of the Faith': 'fof', Estimate: 'estimate', Named: 'named',
 };
 
-function shown(f: ReportFigure, side: 'ours' | 'srp'): Shown {
+export function shown(f: ReportFigure, side: 'ours' | 'srp'): Shown {
   const [n, y, t] = side === 'ours' ? [f.number, f.yes, f.text] : [f.srpNumber, f.srpYes, f.srpText];
   if (f.kind === 'NUMBER') return n === null ? null : { kind: 'number', value: n };
   if (f.kind === 'YES_NO') return y === null ? null : { kind: 'yes', value: y };
@@ -78,9 +78,9 @@ export const TABLE1_PARTS = [
 export type Table1PartId = (typeof TABLE1_PARTS)[number]['id'] | 'other';
 
 /** Table 1's rows by part. A key cluster-notebook adds that no part names goes in 'other', so nothing is dropped. */
-export function table1Parts(rows: SummaryRow[]): { id: Table1PartId; rows: SummaryRow[] }[] {
+export function table1Parts<T extends { key: string }>(rows: T[]): { id: Table1PartId; rows: T[] }[] {
   const byKey = new Map(rows.map(r => [r.key, r]));
-  const parts: { id: Table1PartId; rows: SummaryRow[] }[] = TABLE1_PARTS.map(p => ({
+  const parts: { id: Table1PartId; rows: T[] }[] = TABLE1_PARTS.map(p => ({
     id: p.id, rows: p.keys.flatMap(k => byKey.get(k) ?? []),
   }));
   const named = new Set<string>(TABLE1_PARTS.flatMap(p => p.keys));
@@ -88,7 +88,7 @@ export function table1Parts(rows: SummaryRow[]): { id: Table1PartId; rows: Summa
   return parts.filter(p => p.rows.length > 0);
 }
 
-const atLevel = (k: ReportFigureKey, level: ReportLevel) => k.levels.includes(level);
+export const atLevel = (k: ReportFigureKey, level: ReportLevel) => k.levels.includes(level);
 
 /** Rows as a grid: one line per item (an activity, a circle), a cell per measure. */
 export function activityGrid(rows: SummaryRow[]): { item: string; cells: Partial<Record<Measure, SummaryRow>> }[] {

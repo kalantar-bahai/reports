@@ -1124,5 +1124,484 @@
    "BD1:BI2"
   ],
   "width": 61
+ },
+ "clusterGrowth": {
+  "sheet": "All Cycles",
+  "sheets": [
+   "Latest Cycle",
+   "All Cycles"
+  ],
+  "columns": [
+   [
+    "Cluster",
+    "Cluster",
+    "Cluster"
+   ],
+   [
+    "Group of Clusters",
+    "Group of Clusters",
+    "Group of Clusters"
+   ],
+   [
+    "Subregion",
+    "Subregion",
+    "Subregion"
+   ],
+   [
+    "Region",
+    "Region",
+    "Region"
+   ],
+   [
+    "Group of Regions",
+    "Group of Regions",
+    "Group of Regions"
+   ],
+   [
+    "National Community",
+    "National Community",
+    "National Community"
+   ],
+   [
+    "Milestone Passed",
+    "Milestone Passed",
+    "Milestone Passed"
+   ],
+   [
+    "Start Date",
+    "Start Date",
+    "Start Date"
+   ],
+   [
+    "End Date",
+    "End Date",
+    "End Date"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 1",
+    "Book 1"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 2",
+    "Book 2"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 3 (G1)",
+    "Book 3 (G1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 3 (G2)",
+    "Book 3 (G2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 3 (G3)",
+    "Book 3 (G3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 3 (G4)",
+    "Book 3 (G4)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 3 (G5)",
+    "Book 3 (G5)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 4",
+    "Book 4"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 5",
+    "Book 5"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 5 BR1",
+    "Book 5 BR1"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 5 BR2",
+    "Book 5 BR2"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 5 BR3",
+    "Book 5 BR3"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 6",
+    "Book 6"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 7",
+    "Book 7"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 7 BR1",
+    "Book 7 BR1"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 7 BR2",
+    "Book 7 BR2"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 8 (U1)",
+    "Book 8 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 8 (U2)",
+    "Book 8 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 8 (U3)",
+    "Book 8 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 9 (U1)",
+    "Book 9 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 9 (U2)",
+    "Book 9 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 9 (U3)",
+    "Book 9 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 10 (U1)",
+    "Book 10 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 10 (U2)",
+    "Book 10 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 10 (U3)",
+    "Book 10 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 11 (U1)",
+    "Book 11 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 11 (U2)",
+    "Book 11 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 11 (U3)",
+    "Book 11 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 12 (U1)",
+    "Book 12 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 12 (U2)",
+    "Book 12 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 12 (U3)",
+    "Book 12 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 13 (U1)",
+    "Book 13 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 13 (U2)",
+    "Book 13 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 13 (U3)",
+    "Book 13 (U3)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 14 (U1)",
+    "Book 14 (U1)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 14 (U2)",
+    "Book 14 (U2)"
+   ],
+   [
+    "Table 1: Youth and Adults Who Have Completed Courses of the Training Institute",
+    "Book 14 (U3)",
+    "Book 14 (U3)"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Devotional Meetings",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Devotional Meetings",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Devotional Meetings",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Children's Classes",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Children's Classes",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Children's Classes",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Junior Youth Groups",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Junior Youth Groups",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Junior Youth Groups",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Study Circles",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Study Circles",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Study Circles",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Educational Activities",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Educational Activities",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Educational Activities",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Core Activities",
+    "No."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Core Activities",
+    "Att."
+   ],
+   [
+    "Table 2: Core Activities",
+    "Total Core Activities",
+    "Friends of the Faith"
+   ],
+   [
+    "Table 3: Expansion during Cycles of Activities",
+    "Participants in Exp. Phase",
+    "Participants in Exp. Phase"
+   ],
+   [
+    "Table 3: Expansion during Cycles of Activities",
+    "Children and Junior Youth Registered",
+    "Children and Junior Youth Registered"
+   ],
+   [
+    "Table 3: Expansion during Cycles of Activities",
+    "Youth and Adults Enrolled",
+    "Youth and Adults Enrolled"
+   ],
+   [
+    "Table 3: Expansion during Cycles of Activities",
+    "Newly Enrolled Believers in Institute Process",
+    "Newly Enrolled Believers in Institute Process"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Children",
+    "Children"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Junior Youth",
+    "Junior Youth"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Youth",
+    "Youth"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Adult Men",
+    "Adult Men"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Adult Women",
+    "Adult Women"
+   ],
+   [
+    "Table 4: Bahá’í Population",
+    "Total Believers",
+    "Total Believers"
+   ],
+   [
+    "Table 5: Community Development",
+    "No. of Homes Visited for Deepening",
+    "No. of Homes Visited for Deepening"
+   ],
+   [
+    "Table 5: Community Development",
+    "No. of Loc. With 19 Day Feast",
+    "No. of Loc. With 19 Day Feast"
+   ],
+   [
+    "Table 5: Community Development",
+    "Att. at 19 Day Feast",
+    "Att. at 19 Day Feast"
+   ],
+   [
+    "Table 5: Community Development",
+    "No. of Loc. With Holy Days",
+    "No. of Loc. With Holy Days"
+   ],
+   [
+    "Table 5: Community Development",
+    "Att. at Holy Days",
+    "Att. at Holy Days"
+   ]
+  ],
+  "merges": [
+   "A1:A3",
+   "B1:B3",
+   "C1:C3",
+   "D1:D3",
+   "E1:E3",
+   "F1:F3",
+   "G1:G3",
+   "H1:H3",
+   "I1:I3",
+   "J2:J3",
+   "K2:K3",
+   "L2:L3",
+   "M2:M3",
+   "N2:N3",
+   "O2:O3",
+   "P2:P3",
+   "Q2:Q3",
+   "R2:R3",
+   "S2:S3",
+   "T2:T3",
+   "U2:U3",
+   "V2:V3",
+   "W2:W3",
+   "X2:X3",
+   "Y2:Y3",
+   "Z2:Z3",
+   "J1:AT1",
+   "AA2:AA3",
+   "AB2:AB3",
+   "AC2:AC3",
+   "AD2:AD3",
+   "AE2:AE3",
+   "AF2:AF3",
+   "AG2:AG3",
+   "AH2:AH3",
+   "AI2:AI3",
+   "AJ2:AJ3",
+   "AK2:AK3",
+   "AL2:AL3",
+   "AM2:AM3",
+   "AN2:AN3",
+   "AO2:AO3",
+   "AP2:AP3",
+   "AQ2:AQ3",
+   "AR2:AR3",
+   "AS2:AS3",
+   "AT2:AT3",
+   "AU1:BL1",
+   "AU2:AW2",
+   "AX2:AZ2",
+   "BA2:BC2",
+   "BD2:BF2",
+   "BG2:BI2",
+   "BJ2:BL2",
+   "BM1:BP1",
+   "BM2:BM3",
+   "BN2:BN3",
+   "BO2:BO3",
+   "BP2:BP3",
+   "BQ1:BV1",
+   "BQ2:BQ3",
+   "BR2:BR3",
+   "BS2:BS3",
+   "BT2:BT3",
+   "BU2:BU3",
+   "BV2:BV3",
+   "BW1:CA1",
+   "BW2:BW3",
+   "BX2:BX3",
+   "BY2:BY3",
+   "BZ2:BZ3",
+   "CA2:CA3"
+  ],
+  "width": 79
  }
 }
