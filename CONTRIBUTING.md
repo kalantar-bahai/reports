@@ -9,6 +9,10 @@ brew install gitleaks pre-commit && pre-commit install --allow-missing-config
 cd web && npm install   # the eslint hook uses web/'s eslint
 ```
 
+The place name check reads its list of real place names from
+`~/.config/kalantar-bahai/place-names.txt` (one per line; the owner provides it, and it is never
+committed). Without it the check warns and skips place names; CI uses the `PLACE_NAMES` secret.
+
 Running the app: [README.md](README.md).
 
 The tests of the personal data check: `pipx run pytest -q tests/test_check_pii.py`.
@@ -19,10 +23,13 @@ The tests of the personal data check: `pipx run pytest -q tests/test_check_pii.p
 - Commit subjects are `area: what changed`, with a body saying why.
 - No credentials or personal data (names, emails, phones, addresses, SRP identifiers) in code,
   tests, commits, issues or pull requests. Use obviously made-up values.
+- No real place names (clusters, localities, nuclei, regions) in any of those either: use
+  placeholders such as "Locality A". `bin/check_pii.py --all` checks every tracked file, and
+  `--files` checks issue or pull request text saved to a file.
 - The pre-commit hooks (`.pre-commit-config.yaml`) and CI (`.github/workflows/vetting.yml`) catch
-  secrets (gitleaks) and emails, phone numbers and uuids (`bin/check_pii.py`), in added lines and
-  commit messages. They do not catch names or addresses, so read your diff. Never bypass the hooks.
-  For a false positive, mark the line `pii-allow`.
+  secrets (gitleaks) and emails, phone numbers, uuids and listed place names (`bin/check_pii.py`), in
+  added lines and commit messages. They do not catch people's names or addresses, so read your diff.
+  Never bypass the hooks. For a false positive, mark the line `pii-allow`.
 - The hooks and CI also lint `web/` with eslint. CI (`.github/workflows/web.yml`) runs lint, typecheck,
   tests and build on every pull request.
 - No user-visible text in code: add it to `web/messages/en.json` and use next-intl.

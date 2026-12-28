@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
 """Fail on personal data in what is about to be committed or merged: email
-addresses, phone numbers and uuids (srp-client ids among them), in added
-lines and commit messages. Matched values are never printed.
+addresses, phone numbers, uuids (srp-client ids among them) and real place
+names, in added lines and commit messages. Matched values are never printed.
 
     check_pii.py --staged              added lines in the index (pre-commit)
     check_pii.py --message FILE        a commit message (commit-msg)
     check_pii.py --range BASE HEAD     every commit in BASE..HEAD (CI)
+    check_pii.py --files FILE...       whole files (issue or PR text saved to a file)
+    check_pii.py --all                 every tracked file, whole (a cleanup)
 
-It cannot recognise names, postal addresses or SRP native ids: review the
-diff for those. Obvious placeholders pass (example.com, 555 numbers, uuids
+Real place names (clusters, localities, nuclei, regions) are never committed:
+the list comes from $PLACE_NAMES (the CI secret) or else from
+~/.config/kalantar-bahai/place-names.txt, one name per line, `#` comments and
+blank lines ignored, matched as whole words in any case. With no list the
+place check is skipped with a warning; `--require-places` makes that an error
+(CI on this repository).
+
+It cannot recognise people's names, postal addresses or SRP native ids: review
+the diff for those. Obvious placeholders pass (example.com, 555 numbers, uuids
 made of at most three different digits); a line holding `pii-allow` is
 skipped. Exit 0 clean, 1 found, 2 could not check.
 """
+
+import os
 
 import re
 import subprocess
@@ -35,6 +46,32 @@ UUID = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-F
 
 SCISSORS = "------------------------ >8 ------------------------"
 
+PLACE_NAMES_ENV = "PLACE_NAMES"
+PLACE_NAMES_FILE = Path("~/.config/kalantar-bahai/place-names.txt")
+
+
+def place_names() -> list[str]:
+    """The real place names, from the environment or else the local file;
+    empty when neither is set."""
+    text = os.environ.get(PLACE_NAMES_ENV, "")
+    if not text.strip():
+        path = PLACE_NAMES_FILE.expanduser()
+        text = path.read_text(errors="replace") if path.is_file() else ""
+    names = (line.split("#", 1)[0].strip() for line in text.splitlines())
+    return sorted({name for name in names if name}, key=len, reverse=True)
+
+
+def place_pattern(names: list[str]) -> re.Pattern | None:
+    """One pattern for every name: whole words, any case, any run of spaces
+    between a name's words."""
+    if not names:
+        return None
+    alternatives = (r"\s+".join(map(re.escape, name.split())) for name in names)
+    return re.compile(r"(?<!\w)(?:" + "|".join(alternatives) + r")(?!\w)", re.IGNORECASE)
+
+
+PLACES: re.Pattern | None = None
+
 
 def _email_allowed(match: re.Match) -> bool:
     return match.group(0).lower() in ALLOWED_EMAILS or bool(ALLOWED_DOMAINS.search(match.group(1).lower()))
@@ -49,7 +86,10 @@ def findings(text: str) -> list[tuple[str, str]]:
               if len(set(m.group(0).lower().replace("-", ""))) > 3]
     for pattern in PHONES:
         found += [("phone number", m.group(0)) for m in pattern.finditer(text) if "555" not in m.groups()]
-    return [(kind, value[0] + "***") for kind, value in found]
+    masked = [(kind, value[0] + "***") for kind, value in found]
+    if PLACES is not None:
+        masked += [("place name", "***") for _ in PLACES.finditer(text)]
+    return masked
 
 
 def _git(*args: str) -> str:
@@ -105,12 +145,36 @@ def _sources(argv: list[str]):
             if "\0" in entry:
                 commit, message = entry.strip("\n").split("\0", 1)
                 yield from _message_lines(f"{commit} commit message", message)
+    elif len(argv) >= 2 and argv[0] == "--files":
+        for name in argv[1:]:
+            yield from _message_lines(name, Path(name).read_text(errors="replace"))
+    elif argv == ["--all"]:
+        for name in _git("ls-files", "-z").split("\0"):
+            path = Path(name)
+            if name and path.is_file():
+                data = path.read_bytes()
+                if b"\0" not in data[:8192]:
+                    yield from _message_lines(name, data.decode(errors="replace"))
     else:
         print(__doc__, file=sys.stderr)
         raise SystemExit(2)
 
 
 def main(argv: list[str]) -> int:
+    global PLACES
+    require = "--require-places" in argv
+    argv = [a for a in argv if a != "--require-places"]
+    try:
+        PLACES = place_pattern(place_names())
+    except OSError as e:
+        print(f"check_pii: {e}", file=sys.stderr)
+        return 2
+    if PLACES is None:
+        if require:
+            print(f"check_pii: no place names to check: set ${PLACE_NAMES_ENV}.", file=sys.stderr)
+            return 2
+        print(f"check_pii: warning: place names not checked (no ${PLACE_NAMES_ENV}, "
+              f"no {PLACE_NAMES_FILE}).", file=sys.stderr)
     try:
         found = [(where, kind, masked) for where, line in _sources(argv) for kind, masked in findings(line)]
     except subprocess.CalledProcessError as e:
