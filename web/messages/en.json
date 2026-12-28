@@ -8,11 +8,13 @@
   "home": {
     "signedInAs": "Signed in as {name}",
     "signOut": "Sign out",
-    "notLinked": "Your sign-in isn’t linked to anyone in the cluster’s records yet. Ask a coordinator to give you access.",
     "choosePlace": "Place",
     "noPlaces": "You can’t open any place’s reports yet. Ask a coordinator to give you access.",
     "clusters": "Clusters",
-    "localities": "Localities"
+    "localities": "Localities",
+    "notRecognised": "We couldn’t match your sign-in to the cluster’s records. If this persists, tell a coordinator.",
+    "noToken": "Your sign-in has expired. Sign in again to see your reports.",
+    "signInAgain": "Sign in again"
   },
   "place": {
     "summary": "Summary",
