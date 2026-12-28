@@ -1,0 +1,43 @@
+{
+  "app": {
+    "name": "Reports",
+    "description": "Summaries and growth profiles from the cluster’s records",
+    "back": "Back",
+    "loading": "Loading…"
+  },
+  "home": {
+    "signedInAs": "Signed in as {name}",
+    "signOut": "Sign out",
+    "notLinked": "Your sign-in isn’t linked to anyone in the cluster’s records yet. Ask a coordinator to give you access."
+  },
+  "place": {
+    "summary": "Summary",
+    "growth": "Growth profile",
+    "comingSoon": "This report isn’t ready yet."
+  },
+  "signInFailed": {
+    "title": "Signing in didn’t work",
+    "body": "Signing in didn’t work on our side. Try again later; if it keeps happening, tell the person who set up Reports.",
+    "retry": "Try again",
+    "signOut": "Sign out",
+    "reason": "Reason: {reason}",
+    "refreshing": "Signing you in again…"
+  },
+  "signOut": {
+    "title": "Sign out?",
+    "body": "You will need to sign in again to use Reports.",
+    "confirm": "Sign out",
+    "cancel": "Cancel"
+  },
+  "problem": {
+    "forbidden": "You don’t have access to this.",
+    "notFound": "This wasn’t found. It may have been removed, or you can’t see it.",
+    "noPage": "There is no page at this address.",
+    "failed": "Couldn’t reach the server. Try again in a moment."
+  },
+  "error": {
+    "body": "Something went wrong on this page. Try again; if it keeps happening, tell your coordinator.",
+    "retry": "Try again",
+    "home": "Go to the home page"
+  }
+}

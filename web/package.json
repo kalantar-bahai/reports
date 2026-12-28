@@ -1,0 +1,40 @@
+{
+  "name": "reports-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "dev:made-up": "MADE_UP_DATA=1 next dev",
+    "build": "next build && npm run check-build",
+    "check-build": "node scripts/check-build.mjs",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.9.5",
+    "next": "16.4.6",
+    "next-intl": "^4.17.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
+    "write-excel-file": "^4.1.23"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "fflate": "^0.8.4",
+    "graphql": "^16",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -15,20 +15,40 @@ nucleus) and growth profiles, exported to spreadsheets compatible with SRP's exp
 - Match nucleus-assistant and tutor-tracker where you can (stack, sign-in, shared screens from activity-ui), and say
   where you depart.
 
-Terminology: *nucleus* is a focus neighbourhood. *Cluster > Locality* are places. *SRP* is the Statistical Report
-Program, the national system of record. *cluster-notebook* is the backend.
+Terminology: a *focus neighbourhood* is one kind of *nucleus* (there are several kinds). *Cluster > Locality* are
+places. *SRP* is the Statistical Report Program, the national system of record. *cluster-notebook* is the backend.
 
 ## Layout
 
 ```
-bin/check_pii.py          personal data check (pre-commit and CI)
-tests/test_check_pii.py   its tests
-.pre-commit-config.yaml   commit vetting: gitleaks and bin/check_pii.py, on staged lines and the commit message
-.github/workflows/        vetting.yml: the same checks on every pull request
-docs/                     specs and plans, local only (gitignored)
+web/                            the app: Next.js App Router, React, TypeScript, Tailwind, Vitest (as tutor-tracker)
+  messages/en.json              every user-visible string (next-intl)
+  scripts/check-build.mjs       fails if a production build holds made-up data or its switch
+  src/app/                      pages: / (who you are), places/[id]/summary and places/[id]/growth (placeholders),
+                                sign-in, signout, api/health
+  src/proxy.ts                  Clerk on every request (off only in made-up mode)
+  src/lib/clusterNotebook/      the server-only cluster-notebook client: request.ts (gql(), request as the signed-in
+                                user), api.ts (the documents), madeUp.ts (made-up data), index.ts (what screens import)
+  src/lib/excel/                spreadsheets with write-excel-file: merged multi-row headers in SRP's export shape
+  src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
+bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
+.pre-commit-config.yaml         gitleaks, bin/check_pii.py (staged lines and commit message), eslint on web/
+.github/workflows/              vetting.yml (job `scan`) and web.yml (job `check`: lint, typecheck, test, build)
+docs/                           specs and plans, local only (gitignored)
 ```
 
-There is no app code yet.
+## Run and test
+
+In `web/`: `npm run dev:made-up` (no Clerk, no cluster-notebook), or `npm run dev` with Clerk dev keys and a local
+cluster-notebook (README). Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The schema test
+validates every `gql()` document against `../cluster-notebook/schema.graphql` when that checkout is there. Check real exit
+codes; don't pipe them through `grep`. The personal data check's tests: `pipx run pytest -q tests/test_check_pii.py`.
+
+- Report figures come from cluster-notebook. Add a query to `api.ts` (with `gql()`), the same shape to `madeUp.ts`, and
+  export it from `index.ts`; screens import only from `@/lib/clusterNotebook`.
+- Null from cluster-notebook means "not recorded": never show it as 0.
+- Spreadsheets: describe the header as rows of cells with `cols`/`rows` spans (`lib/excel`), and test by reading the
+  file back.
 
 ## Personal data
 
