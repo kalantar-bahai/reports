@@ -1,6 +1,6 @@
 import type { ReportFigureKey, ReportFigureKind, ReportLevel } from './types';
 
-// cluster-notebook's reportFigureKeys as of #736, for made-up data only (madeUp.ts). The app never reads it otherwise:
+// cluster-notebook's reportFigureKeys as of #740, for made-up data only (madeUp.ts). The app never reads it otherwise:
 // with cluster-notebook, the keys come from reportFigureKeys.
 type Row = [string, string, string[], ReportFigureKind, ReportLevel[]];
 
@@ -91,6 +91,24 @@ const ROWS: Row[] = [
   ["t5.has_home_visits", "t5", ["Table 5: Community Development", "Has Home Visits", ""], "YES_NO", ["LOCALITY"]],
   ["t5.has_feast", "t5", ["Table 5: Community Development", "Has 19 Day Feast", ""], "YES_NO", ["LOCALITY"]],
   ["t5.has_holy_days", "t5", ["Table 5: Community Development", "Has Holy Days", ""], "YES_NO", ["LOCALITY"]],
+  ["cc.population.estimate", "cc", ["Concentric Circles", "Total Population", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.households.estimate", "cc", ["Concentric Circles", "Total Households", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.connected_households.estimate", "cc", ["Concentric Circles", "Households Connected", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.in_conversation.estimate", "cc", ["Concentric Circles", "In Conversation", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.in_conversation.named", "cc", ["Concentric Circles", "In Conversation", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.in_community_activities.estimate", "cc", ["Concentric Circles", "Participating", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.protagonists.estimate", "cc", ["Concentric Circles", "Promoting", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.protagonists.named", "cc", ["Concentric Circles", "Promoting", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.devotional_hosts.estimate", "cc", ["Concentric Circles", "Hosting Devotional Gatherings", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.devotional_hosts.named", "cc", ["Concentric Circles", "Hosting Devotional Gatherings", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.in_educational_activities.estimate", "cc", ["Concentric Circles", "In Educational Activity", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.in_educational_activities.named", "cc", ["Concentric Circles", "In Educational Activity", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.educational_facilitators.estimate", "cc", ["Concentric Circles", "Facilitating Educational Activity", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.educational_facilitators.named", "cc", ["Concentric Circles", "Facilitating Educational Activity", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.helping_others.estimate", "cc", ["Concentric Circles", "Helping Others", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.helping_others.named", "cc", ["Concentric Circles", "Helping Others", "Named"], "NUMBER", ["NUCLEUS"]],
+  ["cc.accompanying.estimate", "cc", ["Concentric Circles", "Accompanying", "Estimate"], "NUMBER", ["NUCLEUS"]],
+  ["cc.accompanying.named", "cc", ["Concentric Circles", "Accompanying", "Named"], "NUMBER", ["NUCLEUS"]],
 ];
 
 export const MADE_UP_KEYS: ReportFigureKey[] = ROWS.map(([key, table, label, kind, levels]) => ({ key, table, label, kind, levels, doc: '' }));

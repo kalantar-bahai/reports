@@ -24,6 +24,13 @@ test("one table in SRP's layout for the level: its header columns, then the tabl
   expect([file.cells.A4, file.cells.C4]).toEqual(['Made-up Town', 'Made-up Region']);
 });
 
+test("a nucleus's concentric circles in the Focus Neighbourhood frame", async () => {
+  const res = await get('made-up-nucleus', 'concentric-circles');
+  expect(name(res)).toBe('Focus Neighbourhood Summary – Concentric Circles – Made-up Neighbourhood – 2026-12-27.xlsx');
+  const file = readBack(new Uint8Array(await res.arrayBuffer()));
+  expect([file.cells.G1, file.cells.G2, file.cells.G3]).toEqual(['Concentric Circles', 'Total Population', 'Estimate']);
+});
+
 test('the Summary as summary.xlsx gives it', async () => {
   const res = await get('made-up-nucleus', 'summary');
   expect(name(res)).toBe('Focus Neighbourhood Summary – Made-up Neighbourhood – 2026-12-27.xlsx');
@@ -32,7 +39,7 @@ test('the Summary as summary.xlsx gives it', async () => {
 test("no file for a table the level hasn't, an unknown report, or an unknown place", async () => {
   expect((await get('made-up-locality', 'expansion')).status).toBe(404);
   expect((await get('made-up-nucleus', 'community-development')).status).toBe(404);
-  expect((await get('made-up-nucleus', 'concentric-circles')).status).toBe(404);
+  expect((await get('made-up-locality', 'concentric-circles')).status).toBe(404);
   expect((await get('made-up-cluster', 'nonsense')).status).toBe(404);
   expect((await get('made-up-nowhere', 'institute')).status).toBe(404);
 });

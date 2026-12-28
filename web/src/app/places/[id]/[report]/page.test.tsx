@@ -91,8 +91,6 @@ describe('a place summary with made-up data', () => {
   test('an unknown place, or one not yours to see, says so; so does an unknown report', async () => {
     expect(await render('made-up-nowhere')).toContain('This wasn’t found');
     expect(await render('made-up-cluster', 'nonsense')).toContain('This wasn’t found');
-    // No concentric circles until cluster-notebook has their keys (#738).
-    expect(await render('made-up-nucleus', 'concentric-circles')).toContain('This wasn’t found');
   });
 
   test("Region and National Community: SRP's text as the value, never as differing", async () => {
@@ -103,7 +101,7 @@ describe('a place summary with made-up data', () => {
   });
 });
 
-const REPORTS = ['summary', 'institute', 'core-activities', 'expansion', 'population', 'community-development'];
+const REPORTS = ['summary', 'institute', 'core-activities', 'expansion', 'population', 'community-development', 'concentric-circles'];
 const PLACES = ['made-up-cluster', 'made-up-locality', 'made-up-nucleus'];
 
 describe('each report as its own page', () => {
@@ -133,6 +131,25 @@ describe('each report as its own page', () => {
     expect(html).not.toContain('download.xlsx');
     expect(html).toMatch(/aria-disabled="true"[^>]*>Expansion<small class="ml-1">· clusters</);
     expect(await render('made-up-nucleus')).toMatch(/aria-disabled="true"[^>]*>Community Development<small class="ml-1">· clusters and localities</);
+  });
+
+  test('the levels are noted only on a greyed report', async () => {
+    const html = await render('made-up-cluster');
+    expect(html).toMatch(/data-report="expansion"[^>]*><span>Expansion<\/span>/);
+    expect(html).not.toContain('· clusters<');
+    expect(html).toMatch(/aria-disabled="true"[^>]*>Concentric Circles<small class="ml-1">· nuclei</);
+  });
+
+  test("a nucleus's concentric circles: its estimates and named counts, ours alone", async () => {
+    const html = await render('made-up-nucleus', 'concentric-circles');
+    expect(html).toContain('Concentric Circles');
+    expect(html).toContain('Total Population');
+    expect(html).toContain('Named');
+    expect(html).not.toContain('SRP’s own figure');
+    expect(html).toContain('href="/places/made-up-nucleus/concentric-circles/download.xlsx"');
+    // In the nucleus's Summary too, after Table 4.
+    const summary = await render('made-up-nucleus');
+    expect(summary.indexOf('Concentric Circles</h2>')).toBeGreaterThan(summary.indexOf('Table 4:'));
   });
 
   test('another place keeps the report; another report keeps the place', async () => {

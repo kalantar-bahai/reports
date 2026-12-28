@@ -42,6 +42,9 @@ function seeded(text: string, size: number): number {
   return h % size;
 }
 
+/** The circles in cluster-notebook's order, outermost first. */
+const CIRCLES = [...new Set(MADE_UP_KEYS.filter(k => k.table === 'cc').map(k => k.key.split('.')[1]))];
+
 const TEXTS: Record<string, string> = { 'h.milestone': 'Milestone 2' };
 // Ours is never held for these: SRP's text only (cluster-notebook #727).
 const SRP_TEXTS: Record<string, string> = { 'h.region': 'Made-up Region', 'h.national_community': 'Made-up Nation' };
@@ -59,6 +62,11 @@ function figures(place: MadeUpPlace): ReportFigure[] {
     const srpHeld = s % 2 === 0;
     const differs = s % 4 === 0;
     const srpReadAt = srpHeld ? '2026-12-20T09:30:00Z' : null;
+    // Our concentric circles: no SRP side; each circle smaller than the one before, its named count smaller still.
+    if (k.table === 'cc') {
+      const circle = CIRCLES.indexOf(k.key.split('.')[1]);
+      return { ...blank, number: none ? null : k.key.endsWith('.named') ? s % 20 : 400 - circle * 30 + (s % 15) };
+    }
     if (k.kind === 'TEXT' && SRP_TEXTS[k.key]) return { ...blank, srpText: SRP_TEXTS[k.key], srpReadAt: '2026-12-20T09:30:00Z' };
     if (k.kind === 'TEXT') {
       const text = TEXTS[k.key] ?? null;

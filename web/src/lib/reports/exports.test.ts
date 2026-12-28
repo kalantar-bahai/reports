@@ -227,7 +227,8 @@ describe('the concentric circles file', () => {
   // Shaped as cluster-notebook #738's keys: a circle over its Estimate, and its Named count where there is one.
   const cc = (k: string, circle: string, measure: string): ReportFigureKey =>
     ({ key: k, table: 'cc', label: ['Concentric Circles', circle, measure], kind: 'NUMBER', levels: ['NUCLEUS'], doc: '' });
-  const keys = [...MADE_UP_KEYS, cc('cc.a.estimate', 'Made-up Circle A', 'Estimate'),
+  const noCircles = MADE_UP_KEYS.filter(k => k.table !== 'cc');
+  const keys = [...noCircles, cc('cc.a.estimate', 'Made-up Circle A', 'Estimate'),
     cc('cc.b.estimate', 'Made-up Circle B', 'Estimate'), cc('cc.b.named', 'Made-up Circle B', 'Named')];
   const fn = CASES[2][3];
 
@@ -252,6 +253,13 @@ describe('the concentric circles file', () => {
     expect(columns(tableSpec(NUCLEUS_SUMMARY, 'cc', 'Concentric Circles', keys)!)[0].header[0]).toBe('Nucleus');
     expect(tableSpec(LOCALITY_SUMMARY, 'cc', 'Concentric Circles', keys)).toBeNull();
     expect(tableSpec(CLUSTER_SUMMARY, 'cc', 'Concentric Circles', keys)).toBeNull();
-    expect(tableSpec(FOCUS_NEIGHBOURHOOD_SUMMARY, 'cc', 'Concentric Circles', MADE_UP_KEYS)).toBeNull();
+    expect(tableSpec(FOCUS_NEIGHBOURHOOD_SUMMARY, 'cc', 'Concentric Circles', noCircles)).toBeNull();
+  });
+
+  test("cluster-notebook's circles (#740): eleven circles, seven with a named count, in its order", () => {
+    const header = columns(tableSpec(FOCUS_NEIGHBOURHOOD_SUMMARY, 'cc', 'Concentric Circles', MADE_UP_KEYS)!).map(c => c.header).slice(6);
+    expect(new Set(header.map(h => h[1])).size).toBe(11);
+    expect(header.filter(h => h[2] === 'Named')).toHaveLength(7);
+    expect(header[0]).toEqual(['Concentric Circles', 'Total Population', 'Estimate']);
   });
 });

@@ -9,7 +9,7 @@ export default function CirclesTable({ rows, caption }: { rows: SummaryRow[]; ca
   const t = useTranslations('tables');
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-max text-[14px]">
+      <table className="w-full text-[14px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="bg-[#2c5282] text-white">
