@@ -11,6 +11,7 @@ const SPEC: SheetSpec = {
     [{ text: 'Number' }, { text: 'Participants' }, { text: 'Number' }, { text: 'Participants' }],
   ],
   rows: [['Made-up locality', 3, 21, 2, null]],
+  freezeHeader: true,
 };
 
 describe('header layout', () => {
@@ -29,6 +30,7 @@ describe('writeWorkbook', () => {
     expect(file.sheetNames).toEqual(['Summary']);
     expect([...file.merges].sort()).toEqual(['A1:A3', 'B1:E1', 'B2:C2', 'D2:E2']);
     expect(file.frozenRows).toBe(3);
+    expect(readBack(await writeWorkbook([{ ...SPEC, freezeHeader: false }])).frozenRows).toBe(0);
     expect(file.cells).toEqual({
       A1: 'Place', B1: 'Core activities',
       B2: 'Study circles', D2: 'Children’s classes',

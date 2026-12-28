@@ -10,12 +10,16 @@ Clerk, the same instance nucleus-assistant and tutor-tracker use. All data comes
 called only from the server, as the signed-in user. Every user-visible string is in `web/messages/en.json` (next-intl).
 Spreadsheets are written with write-excel-file (`web/src/lib/excel/`).
 
-So far it has only placeholder pages: `/places/<id>/summary` and `/places/<id>/growth`. The reports follow (#2).
+A place's summary (`/places/<id>/summary`, for a cluster, a locality or a nucleus) shows SRP's Summary Tables 1-5 with SRP's
+own figure beside ours, and downloads as SRP's Excel export for its level (`/places/<id>/summary.xlsx`). The growth profile
+(`/places/<id>/growth`) follows (#2).
 
 ## Look at the screens with made-up data
 
 `cd web && npm install && npm run dev:made-up`, then open http://localhost:3000. This needs no cluster-notebook and no
-Clerk keys: you are signed in as the made-up "Sam Placeholder".
+Clerk keys: you are signed in as the made-up "Sam Placeholder", with a made-up cluster, locality and nucleus to pick
+(`/places/made-up-cluster/summary`, `made-up-locality`, `made-up-nucleus`). Some made-up figures are not recorded and some of
+SRP's differ from ours, to show those states.
 
 One switch (`MADE_UP_DATA=1`, `web/src/lib/madeUpSwitch.ts`) turns on both the made-up data and the sign-in bypass, and
 cluster-notebook is never called while it is on. It does nothing in a production build; CI checks the build output for

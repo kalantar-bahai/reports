@@ -8,12 +8,34 @@
   "home": {
     "signedInAs": "Signed in as {name}",
     "signOut": "Sign out",
-    "notLinked": "Your sign-in isn’t linked to anyone in the cluster’s records yet. Ask a coordinator to give you access."
+    "notLinked": "Your sign-in isn’t linked to anyone in the cluster’s records yet. Ask a coordinator to give you access.",
+    "choosePlace": "Place",
+    "noPlaces": "You can’t open any place’s reports yet. Ask a coordinator to give you access.",
+    "clusters": "Clusters",
+    "localities": "Localities"
   },
   "place": {
     "summary": "Summary",
     "growth": "Growth profile",
-    "comingSoon": "This report isn’t ready yet."
+    "comingSoon": "This report isn’t ready yet.",
+    "tabs": "Reports",
+    "breadcrumb": "Where this place is",
+    "dataAsOf": "Data as of {time}",
+    "period": "Table 3 counts {start} – {end}.",
+    "download": "Download Excel",
+    "notRecorded": "—",
+    "notRecordedLabel": "not recorded",
+    "srp": "SRP {value}",
+    "srpDiffers": "SRP has {value}",
+    "srpNote": "SRP’s own figure is shown beside ours where we hold it, highlighted where they differ.",
+    "yes": "Yes",
+    "no": "No",
+    "auxiliaryBoardMembers": "Auxiliary Board members",
+    "level": {
+      "CLUSTER": "Cluster",
+      "LOCALITY": "Locality",
+      "NUCLEUS": "Nucleus"
+    }
   },
   "signInFailed": {
     "title": "Signing in didn’t work",
@@ -39,5 +61,20 @@
     "body": "Something went wrong on this page. Try again; if it keeps happening, tell your coordinator.",
     "retry": "Try again",
     "home": "Go to the home page"
+  },
+  "tables": {
+    "header": "About this place",
+    "t1": "Table 1: Youth and adults who have completed courses of the training institute",
+    "t2": "Table 2: Core activities",
+    "t3": "Table 3: Expansion",
+    "t4": "Table 4: Bahá’í population",
+    "t5": "Table 5: Community development",
+    "measure": {
+      "number": "Number",
+      "attendance": "Attendance (total)",
+      "fof": "Friends of the faith"
+    },
+    "activity": "Activity",
+    "fofNote": "Friends of the faith are those attending who are not registered."
   }
 }

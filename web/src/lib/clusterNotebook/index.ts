@@ -15,6 +15,8 @@ async function source(): Promise<ReportsData> {
 }
 
 export const getMe = async () => (await source()).getMe();
+export const getReportSummary = async (placeId: string) => (await source()).getReportSummary(placeId);
+export const getOpenablePlaces = async () => (await source()).getOpenablePlaces();
 
 /** How to address the person: nickname, else first name, else family name. */
 export function displayName(me: Me): string {
