@@ -47,6 +47,41 @@ Checks: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` (whi
 `CLUSTER_NOTEBOOK_SCHEMA` to point elsewhere. The check is skipped when there is no checkout (as in CI), because
 cluster-notebook is private.
 
-Deployment (Vercel, domain, Clerk) is the owner's step and not set up yet. `GET /api/health` returns the deployed commit.
+## Launch checklist (owner steps)
+
+Vercel:
+- [ ] A Vercel project from this repository, with Root Directory `web`. The Next.js defaults are fine: `npm run build` already
+  runs the made-up-data check, so no build command needs to be set.
+- [ ] Production branch `main`. Preview deploys off: there is no non-production cluster-notebook to point them at.
+- [ ] Production environment variables, all of them:
+
+  | Variable | Value |
+  |---|---|
+  | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | the live publishable key of the Clerk instance nucleus-assistant and tutor-tracker use |
+  | `CLERK_SECRET_KEY` | that instance's live secret key |
+  | `CLUSTER_NOTEBOOK_URL` | cluster-notebook's production URL on Render |
+  | `LEGAL_CONTACT` | the contact for the privacy and terms pages, as free text such as a name and an email (an email becomes a `mailto:` link). Read when a page is requested, so it is never in the repository or the build. Unset, the pages say "[contact information to be added]". |
+  | `CLERK_DISABLE_AUTO_PROXY` | `true` (below) |
+
+  Never set `MADE_UP_DATA`.
+- `CLERK_DISABLE_AUTO_PROXY=true`, as tutor-tracker: @clerk/nextjs 7.15 otherwise proxies Clerk through `/__clerk` whenever
+  Vercel's production URL is a `.vercel.app` one, but serves that path only on `.vercel.app` hosts, so sign-in on the custom
+  domain loops to "no page". Without the proxy the app uses the Clerk instance's own Frontend API. Some pages are built
+  ahead, so redeploy after setting it.
+- Not needed: `NEXT_PUBLIC_CLERK_SIGN_IN_URL` and `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`. The app sets the sign-in
+  page (`/sign-in`) and where to go after sign-in (`/`) in code, on ClerkProvider (`web/src/app/layout.tsx`), which wins over
+  them. Setting them to those values does no harm.
+
+Domain and Clerk:
+- [ ] `reports.kalantar.us`, a subdomain of nucleus-assistant's domain, so the same live Clerk instance serves it.
+- [ ] In the live Clerk instance: that origin allowed, and redirects to `/` and `/sign-in/*` if redirect URLs are restricted.
+
+cluster-notebook (on Render):
+- [ ] `https://reports.kalantar.us` (no trailing slash) added to `CLERK_AUTHORIZED_PARTIES`. No CORS change is needed: the
+  app calls cluster-notebook only from its server.
+
+After the first deploy:
+- [ ] `GET /api/health` returns the deployed commit (`{"service":"reports","commit":"..."}`).
+- [ ] `/privacy` and `/terms` show the contact; sign in, open a cluster's summary, and download its Excel files.
 
 Setup of the commit vetting and the change rules: [CONTRIBUTING.md](CONTRIBUTING.md).
