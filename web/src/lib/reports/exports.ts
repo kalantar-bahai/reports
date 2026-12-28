@@ -1,5 +1,7 @@
 import type { ReportFigures } from '@/lib/clusterNotebook/types';
 import type { HeaderCell, SheetSpec, Value } from '@/lib/excel';
+import type { ReportFigureKey } from '@/lib/clusterNotebook/types';
+import { SRP_ONLY_TEXTS, type TableId } from './summary';
 
 // SRP's Cluster, Locality and Focus Neighbourhood Summary exports, column for column: SRP's own header texts, its three
 // header rows and merges, then one row per place with our figures (cluster-notebook's reportFigures keys). Nothing is
@@ -11,18 +13,22 @@ type Source = { key: string } | 'name' | 'cluster' | 'locality' | 'dateAsOf';
 /** A column with its header down all three rows (Cluster, Region, ...). */
 interface Field { kind: 'field'; text: string; source: Source }
 /** A table whose title covers rows 1-2, with one column per item in row 3 (Tables 1, 3, 4 and 5). */
-interface Group { kind: 'group'; title: string; items: { text: string; key: string }[] }
-/** Table 2: its title in row 1, each activity in row 2 over its three measures in row 3. */
-interface Activities { kind: 'activities'; title: string; groups: { text: string; prefix: string }[] }
-type Block = Field | Group | Activities;
+interface Group { kind: 'group'; table: TableId; title: string; items: { text: string; key: string }[] }
+/**
+ * A table whose title is in row 1, each item in row 2 over its measures in row 3: Table 2 (an activity over No., Att.
+ * and Friends of the Faith) and the concentric circles (a circle over Estimate and Named).
+ */
+interface Nested { kind: 'nested'; table: TableId; title: string; groups: { text: string; cols: { text: string; key: string }[] }[] }
+type Block = Field | Group | Nested;
 
 export interface ExportSpec { title: string; sheet: string; blocks: Block[] }
 
 const field = (text: string, source: Source): Field => ({ kind: 'field', text, source });
 const key = (k: string) => ({ key: k });
-const group = (title: string, items: [string, string][]): Group => ({ kind: 'group', title, items: items.map(([text, k]) => ({ text, key: k })) });
+const group = (table: TableId, title: string, items: [string, string][]): Group =>
+  ({ kind: 'group', table, title, items: items.map(([text, k]) => ({ text, key: k })) });
 
-const TABLE_1 = group('Table 1: Youth and Adults Who Have Completed Courses of the Training Institute', [
+const TABLE_1 = group('t1', 'Table 1: Youth and Adults Who Have Completed Courses of the Training Institute', [
   ['Book 1', 't1.book_1'], ['Book 2', 't1.book_2'],
   ...[1, 2, 3, 4, 5].map((g): [string, string] => [`Book 3 (G${g})`, `t1.book_3_g${g}`]),
   ['Book 4', 't1.book_4'], ['Book 5', 't1.book_5'],
@@ -41,9 +47,12 @@ const ACTIVITY = {
   core: { text: 'Total Core Activities', prefix: 't2.core' },
 };
 const MEASURES: [string, string][] = [['No.', 'number'], ['Att.', 'attendance'], ['Friends of the Faith', 'fof']];
-const activities = (groups: (keyof typeof ACTIVITY)[]): Activities => ({ kind: 'activities', title: 'Table 2: Core Activities', groups: groups.map(g => ACTIVITY[g]) });
+const activities = (groups: (keyof typeof ACTIVITY)[]): Nested => ({
+  kind: 'nested', table: 't2', title: 'Table 2: Core Activities',
+  groups: groups.map(g => ({ text: ACTIVITY[g].text, cols: MEASURES.map(([text, m]) => ({ text, key: `${ACTIVITY[g].prefix}.${m}` })) })),
+});
 
-const TABLE_4 = group('Table 4: Bahá’í Population', [
+const TABLE_4 = group('t4', 'Table 4: Bahá’í Population', [
   ['Children', 't4.children'], ['Junior Youth', 't4.junior_youth'], ['Youth', 't4.youth'],
   ['Adult Men', 't4.adult_men'], ['Adult Women', 't4.adult_women'], ['Total Believers', 't4.total'],
 ]);
@@ -63,13 +72,13 @@ export const CLUSTER_SUMMARY: ExportSpec = {
     DATE_AS_OF,
     TABLE_1,
     activities(['dg', 'cc', 'jyg', 'sc', 'educational', 'core']),
-    group('Table 3: Expansion during the Last Three Months', [
+    group('t3', 'Table 3: Expansion during the Last Three Months', [
       ['Children and Junior Youth Registered', 't3.children_jy_registered'],
       ['Youth and Adults Enrolled', 't3.youth_adults_enrolled'],
       ['Newly Enrolled Believers in Institute Process', 't3.new_believers_in_institute'],
     ]),
     TABLE_4,
-    group('Table 5: Community Development', [
+    group('t5', 'Table 5: Community Development', [
       ['No. of Loc. With Home Visits', 't5.localities_home_visits'],
       ['No. of Homes Visited for Deepening', 't5.homes_visited'],
       ['No. of Loc. With 19 Day Feast', 't5.localities_feast'],
@@ -87,7 +96,7 @@ export const LOCALITY_SUMMARY: ExportSpec = {
     TABLE_1,
     activities(['dg', 'cc', 'jyg', 'sc', 'educational', 'core']),
     TABLE_4,
-    group('Table 5: Community Development', [
+    group('t5', 'Table 5: Community Development', [
       ['Has Home Visits', 't5.has_home_visits'],
       ['No. of Homes Visited for Deepening', 't5.homes_visited'],
       ['Has 19 Day Feast', 't5.has_feast'],
@@ -129,7 +138,7 @@ export function columns(spec: ExportSpec): Column[] {
   return spec.blocks.flatMap((b): Column[] => {
     if (b.kind === 'field') return [{ header: [b.text, b.text, b.text], source: b.source }];
     if (b.kind === 'group') return b.items.map(i => ({ header: [b.title, b.title, i.text], source: key(i.key) }));
-    return b.groups.flatMap(g => MEASURES.map(([text, m]): Column => ({ header: [b.title, g.text, text], source: key(`${g.prefix}.${m}`) })));
+    return b.groups.flatMap(g => g.cols.map((c): Column => ({ header: [b.title, g.text, c.text], source: key(c.key) })));
   });
 }
 
@@ -142,9 +151,9 @@ export function headerRows(spec: ExportSpec): HeaderCell[][] {
       rows[0].push({ text: b.title, cols: b.items.length, rows: 2 });
       rows[2].push(...b.items.map(i => ({ text: i.text })));
     } else {
-      rows[0].push({ text: b.title, cols: b.groups.length * MEASURES.length });
-      rows[1].push(...b.groups.map(g => ({ text: g.text, cols: MEASURES.length })));
-      rows[2].push(...b.groups.flatMap(() => MEASURES.map(([text]) => ({ text }))));
+      rows[0].push({ text: b.title, cols: b.groups.reduce((n, g) => n + g.cols.length, 0) });
+      rows[1].push(...b.groups.map(g => ({ text: g.text, cols: g.cols.length })));
+      rows[2].push(...b.groups.flatMap(g => g.cols.map(c => ({ text: c.text }))));
     }
   }
   return rows;
@@ -155,11 +164,6 @@ function placeName(report: ReportFigures, which: 'cluster' | 'locality'): string
   return report.places.find(p => p.level === (which === 'cluster' ? 'CLUSTER' : 'LOCALITY'))?.name ?? null;
 }
 
-/**
- * Header texts SRP is the only source of: cluster-notebook never holds its own, so it gives SRP's (srpText, #727). They
- * name where a place is, not a figure, so the file shows SRP's. Every figure is ours only.
- */
-const SRP_ONLY_TEXTS = new Set(['h.region', 'h.national_community']);
 
 /** One place's row: numbers as numbers, yes/no as SRP writes it, the date as a date, nothing recorded as an empty cell. */
 export function rowOf(spec: ExportSpec, report: ReportFigures): Value[] {
@@ -198,4 +202,28 @@ export function clusterSheets(reports: ReportFigures[]): SheetSpec[] {
   const sheets = [CLUSTER_SUMMARY, LOCALITY_SUMMARY, FOCUS_NEIGHBOURHOOD_SUMMARY, NUCLEUS_SUMMARY]
     .map(spec => sheetOf(spec, reports.filter(r => specFor(r) === spec)));
   return sheets.filter(sheet => sheet.name !== NUCLEUS_SUMMARY.sheet || sheet.rows.length > 0);
+}
+
+/**
+ * One report's file (#13): the level's SRP layout cut to its header columns and that table's block, SRP's texts and
+ * merges kept. The concentric circles, ours alone, get the nucleus layout's header columns and a block built from
+ * cluster-notebook's keys: a circle over its Estimate and Named (owner, Reports Q20). Null where the layout has no such
+ * table (Table 3 below a cluster) or the keys none (the circles before cluster-notebook #738).
+ */
+export function tableSpec(spec: ExportSpec, table: TableId, title: string, keys: ReportFigureKey[]): ExportSpec | null {
+  const fields = spec.blocks.filter(b => b.kind === 'field');
+  const block = table === 'cc' ? circlesBlock(keys) : spec.blocks.find(b => b.kind !== 'field' && b.table === table);
+  if (!block || (table === 'cc' && spec !== FOCUS_NEIGHBOURHOOD_SUMMARY && spec !== NUCLEUS_SUMMARY)) return null;
+  return { title: `${spec.title} – ${title}`, sheet: spec.sheet, blocks: [...fields, block] };
+}
+
+function circlesBlock(keys: ReportFigureKey[]): Nested | null {
+  const circles = keys.filter(k => k.table === 'cc');
+  if (circles.length === 0) return null;
+  const groups = new Map<string, { text: string; key: string }[]>();
+  for (const k of circles) {
+    if (!groups.has(k.label[1])) groups.set(k.label[1], []);
+    groups.get(k.label[1])!.push({ text: k.label[2], key: k.key });
+  }
+  return { kind: 'nested', table: 'cc', title: circles[0].label[0], groups: [...groups].map(([text, cols]) => ({ text, cols })) };
 }

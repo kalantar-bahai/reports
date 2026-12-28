@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { writeWorkbook } from '@/lib/excel';
 import { readBack } from '@/lib/excel/readBack';
 import { MADE_UP_KEYS } from '@/lib/clusterNotebook/madeUpKeys';
-import type { ReportFigure, ReportFigures, ReportLevel, ReportPlace } from '@/lib/clusterNotebook/types';
+import type { ReportFigure, ReportFigureKey, ReportFigures, ReportLevel, ReportPlace } from '@/lib/clusterNotebook/types';
 import {
   CLUSTER_FILE, CLUSTER_SUMMARY, FOCUS_NEIGHBOURHOOD_SUMMARY, LOCALITY_SUMMARY, NUCLEUS_SUMMARY, clusterSheets, columns, fileName, rowOf, sheetOf,
-  specFor, type ExportSpec,
+  specFor, tableSpec, type ExportSpec,
 } from './exports';
 // SRP's sample exports (owner, 2026-12-27): every column's three header texts, merged cells repeated, and the merges.
 import SRP from './srpHeaders.fixture.json';
@@ -172,5 +172,86 @@ describe('fileName', () => {
     const r = { ...CASES[1][3], name: 'Made-up: Town/North?' };
     expect(fileName(LOCALITY_SUMMARY, r)).toBe('Locality Summary – Made-up Town North – 2026-12-27.xlsx');
     expect(fileName(LOCALITY_SUMMARY, { ...r, name: '...' })).toBe('Locality Summary – place – 2026-12-27.xlsx');
+  });
+});
+
+/** A 1-based column number from its letters ("A" 1, "AA" 27). */
+const number = (col: string) => [...col].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+
+/**
+ * SRP's sample cut to the header columns and one table: the columns whose first header text is no table's, or that
+ * table's; the merges wholly within them, moved to where those columns land.
+ */
+function srpCut(srp: { columns: string[][]; merges: string[] }, title: string) {
+  const kept = srp.columns.map((c, i) => [c, i + 1] as const).filter(([c]) => !c[0].startsWith('Table ') || c[0] === title);
+  const at = new Map(kept.map(([, from], to) => [from, to + 1]));
+  const merges = srp.merges.flatMap(m => {
+    const [, a, r1, b, r2] = m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/)!;
+    const [from, to] = [at.get(number(a)), at.get(number(b))];
+    return from && to ? [`${letters(from)}${r1}:${letters(to)}${r2}`] : [];
+  });
+  return { columns: kept.map(([c]) => c), merges };
+}
+
+const TABLE_TITLES = {
+  t1: 'Table 1: Youth and Adults Who Have Completed Courses of the Training Institute',
+  t2: 'Table 2: Core Activities',
+  t3: 'Table 3: Expansion during the Last Three Months',
+  t4: 'Table 4: Bahá’í Population',
+  t5: 'Table 5: Community Development',
+} as const;
+
+describe.each(CASES)('%s Summary, one table a file', (_name, spec, srpName, place) => {
+  const srp = SRP[srpName];
+  const tables = (Object.keys(TABLE_TITLES) as (keyof typeof TABLE_TITLES)[]).filter(t => srp.columns.some(c => c[0] === TABLE_TITLES[t]));
+
+  test.each(tables)("%s: SRP's header columns and that table's, with SRP's merges", async table => {
+    const cut = tableSpec(spec, table, 'Made-up Report', MADE_UP_KEYS)!;
+    const want = srpCut(srp, TABLE_TITLES[table]);
+    expect(columns(cut).map(c => c.header)).toEqual(want.columns);
+    const file = readBack(await writeWorkbook([sheetOf(cut, [place])]));
+    expect(file.sheetNames).toEqual([srp.sheet]);
+    expect([...file.merges].sort()).toEqual([...want.merges].sort());
+    expect(file.cells.A4).toBe(place.name);
+    expect(fileName(cut, place)).toBe(`${spec.title} – Made-up Report – ${place.name} – 2026-12-27.xlsx`);
+  });
+
+  test("a table the level's layout hasn't is no file", () => {
+    for (const table of (['t1', 't2', 't3', 't4', 't5'] as const).filter(t => !tables.includes(t as never))) {
+      expect(tableSpec(spec, table, 'x', MADE_UP_KEYS)).toBeNull();
+    }
+  });
+});
+
+describe('the concentric circles file', () => {
+  // Shaped as cluster-notebook #738's keys: a circle over its Estimate, and its Named count where there is one.
+  const cc = (k: string, circle: string, measure: string): ReportFigureKey =>
+    ({ key: k, table: 'cc', label: ['Concentric Circles', circle, measure], kind: 'NUMBER', levels: ['NUCLEUS'], doc: '' });
+  const keys = [...MADE_UP_KEYS, cc('cc.a.estimate', 'Made-up Circle A', 'Estimate'),
+    cc('cc.b.estimate', 'Made-up Circle B', 'Estimate'), cc('cc.b.named', 'Made-up Circle B', 'Named')];
+  const fn = CASES[2][3];
+
+  test("the Focus Neighbourhood layout's header columns, then a circle over its Estimate and Named", async () => {
+    const spec = tableSpec(FOCUS_NEIGHBOURHOOD_SUMMARY, 'cc', 'Concentric Circles', keys)!;
+    const header = columns(spec).map(c => c.header);
+    expect(header.slice(0, 6).map(h => h[0])).toEqual(['Focus Neighbourhood', 'Locality', 'Cluster', 'Region', 'National Community', 'Date as of']);
+    expect(header.slice(6)).toEqual([
+      ['Concentric Circles', 'Made-up Circle A', 'Estimate'],
+      ['Concentric Circles', 'Made-up Circle B', 'Estimate'], ['Concentric Circles', 'Made-up Circle B', 'Named'],
+    ]);
+    const file = readBack(await writeWorkbook([sheetOf(spec, [{ ...fn, figures: [...fn.figures,
+      { key: 'cc.b.named', kind: 'NUMBER', number: 7, yes: null, text: null, srpNumber: null, srpYes: null, srpText: null, srpReadAt: null }] }])]));
+    // As SRP merges Table 2: the title over every column, each circle over its measures, each field down three rows.
+    expect([...file.merges].sort()).toEqual(['A1:A3', 'B1:B3', 'C1:C3', 'D1:D3', 'E1:E3', 'F1:F3', 'G1:I1', 'H2:I2'].sort());
+    expect(file.cells.I4).toBe(7);
+    expect(file.cells.G4).toBeUndefined();
+    expect(file.sheetNames).toEqual(['Focus Neighbourhood Summary']);
+  });
+
+  test('the same under "Nucleus" for another nucleus; none at a cluster or locality, or before the keys exist', () => {
+    expect(columns(tableSpec(NUCLEUS_SUMMARY, 'cc', 'Concentric Circles', keys)!)[0].header[0]).toBe('Nucleus');
+    expect(tableSpec(LOCALITY_SUMMARY, 'cc', 'Concentric Circles', keys)).toBeNull();
+    expect(tableSpec(CLUSTER_SUMMARY, 'cc', 'Concentric Circles', keys)).toBeNull();
+    expect(tableSpec(FOCUS_NEIGHBOURHOOD_SUMMARY, 'cc', 'Concentric Circles', MADE_UP_KEYS)).toBeNull();
   });
 });

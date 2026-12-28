@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import Card from '@/components/Card';
 import type { ReportSummary } from '@/lib/clusterNotebook/types';
 import type { SummaryTable } from '@/lib/reports/summary';
+import CirclesTable from './CirclesTable';
 import FigureList from './FigureList';
 import Table1 from './Table1';
 import Table2 from './Table2';
@@ -18,6 +19,7 @@ export default function ReportTable({ table: { table, title, rows }, summary }: 
     <Card title={heading}>
       {table === 't1' ? <Table1 rows={rows} />
         : table === 't2' ? <Table2 rows={rows} caption={heading} />
+        : table === 'cc' ? <CirclesTable rows={rows} caption={heading} />
         : <FigureList rows={rows} />}
       {table === 'header' && auxiliaryBoardMembers.length > 0 && (
         <div className="px-4 py-2">
