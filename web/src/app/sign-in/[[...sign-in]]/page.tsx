@@ -8,8 +8,10 @@ import { madeUpData } from '@/lib/madeUpSwitch';
 import RefreshSession from './RefreshSession';
 
 // Catch-all route: Clerk's <SignIn /> needs every sub-step (factor-one, sso-callback, ...) under /sign-in/*.
+// Google's OAuth verification checks that the sign-in flow links to the privacy policy and terms.
 export default async function SignInPage() {
   if (madeUpData()) redirect('/'); // no Clerk there
+  const t = await getTranslations();
   const verdict = verdictOf(await headers());
   // The browser is signed in but the server can't verify it: <SignIn /> would send it back to `/`, and round again.
   const names = (await cookies()).getAll().map(c => c.name);
@@ -23,6 +25,10 @@ export default async function SignInPage() {
         {failed ? <SignInFailed reason={verdict.reason} t={tf} />
           : refresh ? <RefreshSession working={tf('refreshing')} failed={<SignInFailed reason={verdict.reason} t={tf} />} />
           : <SignIn />}
+        <div className="signin-legal-links">
+          <Link href="/privacy">{t('legal.privacy')}</Link>
+          <Link href="/terms">{t('legal.terms')}</Link>
+        </div>
       </div>
     </div>
   );

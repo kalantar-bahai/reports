@@ -79,5 +79,34 @@
     },
     "activity": "Activity",
     "fofNote": "Friends of the faith are those attending who are not registered."
+  },
+  "legal": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "back": "← Back to Reports",
+    "contactPending": "[contact information to be added]"
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "intro": "Reports produces statistical summaries and growth profiles of community-building activities for the places you can see, and lets you download them as spreadsheets.",
+    "holdTitle": "What information we hold",
+    "hold": "The reports show counts, not people. The only names in them are the Auxiliary Board members, as the Statistical Report Program shows them. The counts are worked out from the cluster’s records (people, activities and places), which are kept in the cluster notebook shared with the other apps.",
+    "storedTitle": "Where this information is stored",
+    "storedApi": "The underlying database and API run on Render, hosted in the United States.",
+    "storedApp": "The Reports application is hosted on Vercel.",
+    "storedSignIn": "Signing in is handled by Clerk.",
+    "storedDownloads": "Downloaded spreadsheets are kept wherever you save them.",
+    "whoTitle": "Who can see what",
+    "who": "Anyone who may see a place in the other apps may see and download its reports. Preparing and finalizing a cycle is open to those who may change that place.",
+    "notTitle": "What we don’t do",
+    "not": "We do not sell personal information. We do not use it for advertising. We do not track visitors beyond what’s needed to sign in.",
+    "rightsTitle": "Your rights",
+    "rights": "To ask about, correct or remove your information, contact:"
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "asIs": "Reports is a volunteer community tool, built to support the statistical reports of community-building activities. It is provided as-is, without warranty of any kind.",
+    "use": "Please use it in a way consistent with the role you've been given.",
+    "questions": "Questions about these terms? Contact:"
   }
 }
