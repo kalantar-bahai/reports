@@ -1,4 +1,4 @@
-import type { ReportFigures, ReportLevel } from '@/lib/clusterNotebook/types';
+import type { ReportFigures } from '@/lib/clusterNotebook/types';
 import type { HeaderCell, SheetSpec, Value } from '@/lib/excel';
 
 // SRP's Cluster, Locality and Focus Neighbourhood Summary exports, column for column: SRP's own header texts, its three
@@ -112,12 +112,14 @@ export const FOCUS_NEIGHBOURHOOD_SUMMARY = nucleusSpec('Focus Neighbourhood', 'F
 /** A nucleus that isn't a focus neighbourhood: the same layout under "Nucleus" (owner, reports#6). */
 export const NUCLEUS_SUMMARY = nucleusSpec('Nucleus', 'Nucleus Summary');
 
-/**
- * The export for a report's level. Until cluster-notebook says which nuclei are focus neighbourhoods (asked, reports#6),
- * every nucleus gets the Focus Neighbourhood layout.
- */
-export function specFor(level: ReportLevel): ExportSpec {
-  return level === 'CLUSTER' ? CLUSTER_SUMMARY : level === 'LOCALITY' ? LOCALITY_SUMMARY : FOCUS_NEIGHBOURHOOD_SUMMARY;
+/** cluster-notebook's nucleus type for a Focus Neighbourhood (Nucleus.nucleusType). */
+export const FOCUS_NEIGHBOURHOOD_TYPE = 'Neighborhood';
+
+/** The export for a report's place: by its level, and for a nucleus whether it is a focus neighbourhood. */
+export function specFor(report: Pick<ReportFigures, 'level' | 'nucleusType'>): ExportSpec {
+  if (report.level === 'CLUSTER') return CLUSTER_SUMMARY;
+  if (report.level === 'LOCALITY') return LOCALITY_SUMMARY;
+  return report.nucleusType === FOCUS_NEIGHBOURHOOD_TYPE ? FOCUS_NEIGHBOURHOOD_SUMMARY : NUCLEUS_SUMMARY;
 }
 
 interface Column { header: [string, string, string]; source: Source }
@@ -148,11 +150,16 @@ export function headerRows(spec: ExportSpec): HeaderCell[][] {
   return rows;
 }
 
-/** The report's place names: the cluster is first in the path; a nucleus in a locality has it second. */
+/** The cluster's or the locality's name for a report's place: from `places`, cluster down; null where there is none. */
 function placeName(report: ReportFigures, which: 'cluster' | 'locality'): string | null {
-  if (which === 'cluster') return report.path[0] ?? null;
-  return report.level === 'NUCLEUS' && report.path.length >= 3 ? report.path[report.path.length - 2] : null;
+  return report.places.find(p => p.level === (which === 'cluster' ? 'CLUSTER' : 'LOCALITY'))?.name ?? null;
 }
+
+/**
+ * Header texts SRP is the only source of: cluster-notebook never holds its own, so it gives SRP's (srpText, #727). They
+ * name where a place is, not a figure, so the file shows SRP's. Every figure is ours only.
+ */
+const SRP_ONLY_TEXTS = new Set(['h.region', 'h.national_community']);
 
 /** One place's row: numbers as numbers, yes/no as SRP writes it, the date as a date, nothing recorded as an empty cell. */
 export function rowOf(spec: ExportSpec, report: ReportFigures): Value[] {
@@ -164,7 +171,7 @@ export function rowOf(spec: ExportSpec, report: ReportFigures): Value[] {
     const f = byKey.get(source.key);
     if (!f) return null;
     if (f.kind === 'YES_NO') return f.yes === null ? null : f.yes ? 'Yes' : 'No';
-    if (f.kind === 'TEXT') return f.text;
+    if (f.kind === 'TEXT') return SRP_ONLY_TEXTS.has(f.key) ? f.srpText : f.text;
     return f.number;
   });
 }
@@ -175,7 +182,20 @@ export function sheetOf(spec: ExportSpec, reports: ReportFigures[]): SheetSpec {
 }
 
 /** "Locality Summary – <place> – 2026-12-27.xlsx", the place's name made safe for a file name. */
-export function fileName(spec: ExportSpec, report: ReportFigures): string {
+export function fileName(spec: Pick<ExportSpec, 'title'>, report: ReportFigures): string {
   const place = report.name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '') || 'place';
   return `${spec.title} – ${place.slice(0, 80)} – ${report.end}.xlsx`;
+}
+
+/** The cluster file's name: as a summary's, for the cluster and every place in it. */
+export const CLUSTER_FILE = { title: 'Cluster Summary with All Places' };
+
+/**
+ * A cluster's file (owner, reports#6): one sheet per layout, Cluster, Locality and Focus Neighbourhood Summary, each a
+ * row per place in cluster-notebook's order, and Nucleus Summary only when there are other nuclei.
+ */
+export function clusterSheets(reports: ReportFigures[]): SheetSpec[] {
+  const sheets = [CLUSTER_SUMMARY, LOCALITY_SUMMARY, FOCUS_NEIGHBOURHOOD_SUMMARY, NUCLEUS_SUMMARY]
+    .map(spec => sheetOf(spec, reports.filter(r => specFor(r) === spec)));
+  return sheets.filter(sheet => sheet.name !== NUCLEUS_SUMMARY.sheet || sheet.rows.length > 0);
 }

@@ -6,13 +6,19 @@ export class NotFoundError extends Error {}
 
 const GET_ME = gql('GetMe', 'query GetMe { me { id firstName familyName nickname } }');
 
+const PLACE = 'id name level nucleusType';
+const REPORT = `placeId name level nucleusType path places { ${PLACE} } children { ${PLACE} } start end computedAt auxiliaryBoardMembers
+    figures { key kind number yes text srpNumber srpYes srpText srpReadAt }`;
+
 // A place's summary figures and what each key is (cluster-notebook #721), in one request.
 const REPORT_SUMMARY = gql('ReportSummary', `query ReportSummary($placeId: String!) {
   reportFigureKeys { key table label kind levels doc }
-  reportFigures(placeId: $placeId) {
-    placeId name level path start end computedAt auxiliaryBoardMembers
-    figures { key kind number yes text srpNumber srpYes srpText srpReadAt }
-  }
+  reportFigures(placeId: $placeId) { ${REPORT} }
+}`);
+
+// A cluster's file (cluster-notebook #727): the cluster, its localities, then its nuclei, for one period.
+const CLUSTER_REPORT = gql('ClusterReport', `query ClusterReport($clusterId: String!) {
+  clusterReportFigures(clusterId: $clusterId) { ${REPORT} }
 }`);
 
 const OPENABLE_PLACES = gql('OpenablePlaces', 'query OpenablePlaces { openablePlaces { id name type } }');
@@ -26,4 +32,7 @@ export const api: ReportsData = {
   },
 
   getOpenablePlaces: async () => (await request<{ openablePlaces: OpenablePlace[] }>(OPENABLE_PLACES)).openablePlaces,
+
+  getClusterReport: async (clusterId) =>
+    (await request<{ clusterReportFigures: ReportFigures[] }>(CLUSTER_REPORT, { clusterId })).clusterReportFigures,
 };

@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { writeWorkbook } from '@/lib/excel';
 import { readBack } from '@/lib/excel/readBack';
 import { MADE_UP_KEYS } from '@/lib/clusterNotebook/madeUpKeys';
-import type { ReportFigure, ReportFigures, ReportLevel } from '@/lib/clusterNotebook/types';
+import type { ReportFigure, ReportFigures, ReportLevel, ReportPlace } from '@/lib/clusterNotebook/types';
 import {
-  CLUSTER_SUMMARY, FOCUS_NEIGHBOURHOOD_SUMMARY, LOCALITY_SUMMARY, NUCLEUS_SUMMARY, columns, fileName, rowOf, sheetOf, specFor, type ExportSpec,
+  CLUSTER_FILE, CLUSTER_SUMMARY, FOCUS_NEIGHBOURHOOD_SUMMARY, LOCALITY_SUMMARY, NUCLEUS_SUMMARY, clusterSheets, columns, fileName, rowOf, sheetOf,
+  specFor, type ExportSpec,
 } from './exports';
 // SRP's sample exports (owner, 2026-12-27): every column's three header texts, merged cells repeated, and the merges.
 import SRP from './srpHeaders.fixture.json';
@@ -14,16 +15,27 @@ const letters = (n: number): string => (n > 26 ? letters(Math.floor((n - 1) / 26
 /** Excel's day number for a date (days since 1899-12-30). */
 const serial = (date: string) => (Date.parse(`${date}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86_400_000;
 
+/** The places from the cluster down: a cluster, then a locality where the path has one, then a nucleus. */
+function placesOf(level: ReportLevel, path: string[], nucleusType: string | null): ReportPlace[] {
+  const levels: ReportLevel[] = level === 'NUCLEUS'
+    ? (path.length === 3 ? ['CLUSTER', 'LOCALITY', 'NUCLEUS'] : ['CLUSTER', 'NUCLEUS']) : (['CLUSTER', 'LOCALITY'] as ReportLevel[]).slice(0, path.length);
+  return path.map((name, i) => ({ id: `made-up-${i}`, name, level: levels[i], nucleusType: levels[i] === 'NUCLEUS' ? nucleusType : null }));
+}
+
 // Made-up figures: every key, with a few kinds of value at known places.
-function report(level: ReportLevel, path: string[]): ReportFigures {
+function report(level: ReportLevel, path: string[], nucleusType: string | null = level === 'NUCLEUS' ? 'Neighborhood' : null): ReportFigures {
   const figures: ReportFigure[] = MADE_UP_KEYS.map((k, i) => ({
     key: k.key, kind: k.kind, number: k.kind === 'NUMBER' ? i : null, yes: k.kind === 'YES_NO' ? i % 2 === 0 : null,
-    text: k.kind === 'TEXT' ? `Made-up ${k.key}` : null, srpNumber: 999, srpYes: null, srpText: null, srpReadAt: null,
+    text: k.kind === 'TEXT' ? `Made-up ${k.key}` : null, srpNumber: 999, srpYes: null,
+    srpText: k.kind === 'TEXT' ? `SRP made-up ${k.key}` : null, srpReadAt: null,
   }));
+  // As cluster-notebook gives them (#727): ours never held, SRP's text only.
+  for (const f of figures.filter(f => f.key === 'h.region' || f.key === 'h.national_community')) f.text = null;
   // Not recorded: an empty cell, never 0.
   figures.find(f => f.key === 't1.book_2')!.number = null;
   return {
-    placeId: 'made-up-place', name: path[path.length - 1], level, path, start: '2026-09-28', end: '2026-12-27',
+    placeId: 'made-up-place', name: path[path.length - 1], level, nucleusType: level === 'NUCLEUS' ? nucleusType : null,
+    path, places: placesOf(level, path, nucleusType), children: [], start: '2026-09-28', end: '2026-12-27',
     computedAt: '2026-12-27T14:05:00Z', auxiliaryBoardMembers: [], figures,
   };
 }
@@ -102,10 +114,56 @@ describe('rows', () => {
     expect(NUCLEUS_SUMMARY.sheet).toBe('Nucleus Summary');
   });
 
-  test('each level has its export', () => {
-    expect(specFor('CLUSTER')).toBe(CLUSTER_SUMMARY);
-    expect(specFor('LOCALITY')).toBe(LOCALITY_SUMMARY);
-    expect(specFor('NUCLEUS')).toBe(FOCUS_NEIGHBOURHOOD_SUMMARY);
+  test('each level has its export; a nucleus by whether it is a focus neighbourhood', () => {
+    expect(specFor({ level: 'CLUSTER', nucleusType: null })).toBe(CLUSTER_SUMMARY);
+    expect(specFor({ level: 'LOCALITY', nucleusType: null })).toBe(LOCALITY_SUMMARY);
+    expect(specFor({ level: 'NUCLEUS', nucleusType: 'Neighborhood' })).toBe(FOCUS_NEIGHBOURHOOD_SUMMARY);
+    expect(specFor({ level: 'NUCLEUS', nucleusType: 'Other' })).toBe(NUCLEUS_SUMMARY);
+    expect(specFor({ level: 'NUCLEUS', nucleusType: null })).toBe(NUCLEUS_SUMMARY);
+  });
+
+  test("Region and National Community are SRP's text; every other text, ours", () => {
+    const cols = columns(CLUSTER_SUMMARY);
+    const row = rowOf(CLUSTER_SUMMARY, CASES[0][3]);
+    const at = (text: string) => row[cols.findIndex(c => c.header[2] === text)];
+    expect(at('Region')).toBe('SRP made-up h.region');
+    expect(at('National Community')).toBe('SRP made-up h.national_community');
+    expect(at('Stage of Development')).toBe('Made-up h.milestone');
+  });
+});
+
+describe('the cluster file', () => {
+  const cluster = report('CLUSTER', ['Made-up Cluster']);
+  const towns = [report('LOCALITY', ['Made-up Cluster', 'Made-up Town']), report('LOCALITY', ['Made-up Cluster', 'Made-up Village'])];
+  const fn = report('NUCLEUS', ['Made-up Cluster', 'Made-up Town', 'Made-up FN']);
+  const other = report('NUCLEUS', ['Made-up Cluster', 'Made-up Town', 'Made-up Hamlet'], 'Other');
+
+  test('a sheet per layout, a row per place, in order; Nucleus Summary only when there are other nuclei', async () => {
+    expect(clusterSheets([cluster, ...towns, fn]).map(s => [s.name, s.rows.map(r => r[0])])).toEqual([
+      ['Cluster Summary', ['Made-up Cluster']], ['Locality Summary', ['Made-up Town', 'Made-up Village']],
+      ['Focus Neighbourhood Summary', ['Made-up FN']],
+    ]);
+    const sheets = clusterSheets([cluster, ...towns, fn, other]);
+    expect(sheets.map(s => s.name)).toEqual(['Cluster Summary', 'Locality Summary', 'Focus Neighbourhood Summary', 'Nucleus Summary']);
+    const bytes = await writeWorkbook(sheets);
+    expect(readBack(bytes).sheetNames).toEqual(sheets.map(s => s.name));
+    const nucleus = readBack(bytes, 4);
+    expect(nucleus.cells.A1).toBe('Nucleus');
+    expect(nucleus.cells.A4).toBe('Made-up Hamlet');
+    expect([...nucleus.merges].sort()).toEqual([...SRP.focusNeighbourhood.merges].sort());
+    const localities = readBack(bytes, 2);
+    expect([localities.cells.A4, localities.cells.A5]).toEqual(['Made-up Town', 'Made-up Village']);
+    expect([...localities.merges].sort()).toEqual([...SRP.locality.merges].sort());
+  });
+
+  test('a cluster with no localities or nuclei still has their sheets, headers only', () => {
+    expect(clusterSheets([cluster]).map(s => [s.name, s.rows.length])).toEqual([
+      ['Cluster Summary', 1], ['Locality Summary', 0], ['Focus Neighbourhood Summary', 0],
+    ]);
+  });
+
+  test("named for the cluster and the date", () => {
+    expect(fileName(CLUSTER_FILE, cluster)).toBe('Cluster Summary with All Places – Made-up Cluster – 2026-12-27.xlsx');
   });
 });
 

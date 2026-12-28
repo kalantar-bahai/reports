@@ -18,12 +18,15 @@ test("a locality's summary as SRP's Locality Summary, named for the place and da
   expect(file.sheetNames).toEqual(['Locality Summary']);
   expect(file.cells.A4).toBe('Made-up Town');
   expect(file.cells.B4).toBe('Made-up Cluster');
+  // Region and National Community: SRP's text.
+  expect([file.cells.C4, file.cells.D4]).toEqual(['Made-up Region', 'Made-up Nation']);
 });
 
 test('each level gets its own layout', async () => {
   const sheet = async (id: string) => readBack(new Uint8Array(await (await get(id)).arrayBuffer())).sheetNames[0];
   expect(await sheet('made-up-cluster')).toBe('Cluster Summary');
   expect(await sheet('made-up-nucleus')).toBe('Focus Neighbourhood Summary');
+  expect(await sheet('made-up-hamlet')).toBe('Nucleus Summary');
 });
 
 test('an unknown place is 404, and signed out is 401', async () => {

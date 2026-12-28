@@ -25,7 +25,8 @@ web/                            the app: Next.js App Router, React, TypeScript, 
   messages/en.json              every user-visible string (next-intl)
   scripts/check-build.mjs       fails if a production build holds made-up data or its switch
   src/app/                      pages: / (place picker), places/[id]/summary (Tables 1-5, ours with SRP's beside),
-                                places/[id]/summary.xlsx (SRP's export for the level), places/[id]/growth (placeholder),
+                                places/[id]/summary.xlsx (SRP's export for the level), places/[id]/cluster.xlsx (a
+                                cluster and every place in it, a sheet per layout), places/[id]/growth (placeholder),
                                 sign-in, signout, api/health
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
   src/lib/clusterNotebook/      the server-only cluster-notebook client: request.ts (gql(), request as the signed-in
@@ -52,7 +53,10 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
 - Null from cluster-notebook means "not recorded": never show it as 0.
 - Spreadsheets: describe the header as rows of cells with `cols`/`rows` spans (`lib/excel`), and test by reading the
   file back. SRP exports keep SRP's exact header texts and merges (checked against `srpHeaders.fixture.json`), our
-  figures only, numbers as numbers, dates as dates, Yes/No, not recorded as an empty cell.
+  figures only, numbers as numbers, dates as dates, Yes/No, not recorded as an empty cell. The one exception: Region
+  and National Community, which only SRP holds, come from SRP's text (`SRP_ONLY_TEXTS`). A nucleus whose type is
+  "Neighborhood" gets the Focus Neighbourhood layout; any other, the Nucleus Summary (owner).
+- Times are shown in the cluster's time zone (`lib/reports/timeZone.ts`, America/New_York, as tutor-tracker).
 - The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.
 - Activity screens and the place picker come from activity-ui (`@kalantar-bahai/activity-ui`, pinned to the tag
   tutor-tracker uses).

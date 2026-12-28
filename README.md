@@ -11,7 +11,8 @@ called only from the server, as the signed-in user. Every user-visible string is
 Spreadsheets are written with write-excel-file (`web/src/lib/excel/`).
 
 A place's summary (`/places/<id>/summary`, for a cluster, a locality or a nucleus) shows SRP's Summary Tables 1-5 with SRP's
-own figure beside ours, and downloads as SRP's Excel export for its level (`/places/<id>/summary.xlsx`). The growth profile
+own figure beside ours, and downloads as SRP's Excel export for its level (`/places/<id>/summary.xlsx`). A cluster also downloads with every
+place in it, one sheet per layout (`/places/<id>/cluster.xlsx`). The growth profile
 (`/places/<id>/growth`) follows (#2).
 
 ## Look at the screens with made-up data

@@ -1,8 +1,7 @@
 import type { ReportFigureKey, ReportFigureKind, ReportLevel } from './types';
 
-// cluster-notebook's reportFigureKeys as of #723, for made-up data only (madeUp.ts). The app never reads it otherwise:
-// with cluster-notebook, the keys come from reportFigureKeys. h.region and h.national_community are asked of
-// cluster-notebook (reports#6) and not there yet.
+// cluster-notebook's reportFigureKeys as of #728, for made-up data only (madeUp.ts). The app never reads it otherwise:
+// with cluster-notebook, the keys come from reportFigureKeys.
 type Row = [string, string, string[], ReportFigureKind, ReportLevel[]];
 
 const ROWS: Row[] = [

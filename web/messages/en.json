@@ -35,7 +35,10 @@
       "CLUSTER": "Cluster",
       "LOCALITY": "Locality",
       "NUCLEUS": "Nucleus"
-    }
+    },
+    "localities": "Localities",
+    "nuclei": "Nuclei",
+    "downloadCluster": "Download Excel with every place"
   },
   "signInFailed": {
     "title": "Signing in didn’t work",

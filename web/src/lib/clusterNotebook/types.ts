@@ -26,12 +26,26 @@ export interface ReportFigure {
   srpReadAt: string | null;
 }
 
+/** A place of a report, with its id: one of `places` or `children`. */
+export interface ReportPlace {
+  id: string;
+  name: string;
+  level: ReportLevel;
+  /** A nucleus's type ("Neighborhood": a Focus Neighbourhood); null for a cluster or locality. */
+  nucleusType: string | null;
+}
+
 export interface ReportFigures {
   placeId: string;
   name: string;
   level: ReportLevel;
+  nucleusType: string | null;
   /** Names from the cluster down to the place. */
   path: string[];
+  /** The cluster, the locality where there is one, and the place itself, with their ids. */
+  places: ReportPlace[];
+  /** A cluster's localities then its nuclei; a locality's nuclei; none for a nucleus. Only those the caller may see. */
+  children: ReportPlace[];
   /** Table 3's period; ages are taken on `end`. */
   start: string;
   end: string;
@@ -52,4 +66,6 @@ export interface ReportsData {
   /** Null when the place is unknown or not the caller's to see. */
   getReportSummary(placeId: string): Promise<ReportSummary | null>;
   getOpenablePlaces(): Promise<OpenablePlace[]>;
+  /** A cluster's file: the cluster's figures, then its localities', then its nuclei's. Empty for anything but a cluster. */
+  getClusterReport(clusterId: string): Promise<ReportFigures[]>;
 }
