@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ReportFigure, ReportFigureKey, ReportSummary } from '@/lib/clusterNotebook/types';
-import { activityGrid, summaryTables } from './summary';
+import { MADE_UP_KEYS } from '@/lib/clusterNotebook/madeUpKeys';
+import { activityGrid, summaryTables, TABLE1_PARTS, table1Parts, type SummaryRow } from './summary';
 
 const key = (k: string, table: string, label: string[], levels: ReportFigureKey['levels'], kind: ReportFigureKey['kind'] = 'NUMBER'): ReportFigureKey =>
   ({ key: k, table, label, kind, levels, doc: '' });
@@ -52,5 +53,38 @@ describe('summaryTables', () => {
     const [line] = activityGrid(t2);
     expect(line.item).toBe("Children's Classes");
     expect(Object.keys(line.cells)).toEqual(['number', 'fof']);
+  });
+});
+
+describe('Table 1 in parts, as SRP', () => {
+  const t1 = MADE_UP_KEYS.filter(k => k.table === 't1').map(k => k.key);
+  const row = (key: string): SummaryRow => ({ key, item: key, measure: null, ours: null, srp: null, differs: false });
+
+  test('every Table 1 key is in exactly one part', () => {
+    const named = TABLE1_PARTS.flatMap(p => p.keys as readonly string[]);
+    expect(new Set(named).size).toBe(named.length);
+    expect([...named].sort()).toEqual([...t1].sort());
+  });
+
+  test("the parts hold SRP's courses: 1a the sequence, 1b and 1c by unit, 1d the branch courses", () => {
+    const parts = Object.fromEntries(table1Parts(t1.map(row)).map(p => [p.id, p.rows.map(r => r.key)]));
+    expect(Object.keys(parts)).toEqual(['1a', '1b', '1c', '1d']);
+    expect(parts['1a']).toEqual(['t1.book_1', 't1.book_2', 't1.book_3_g1', 't1.book_4', 't1.book_5', 't1.book_6', 't1.book_7']);
+    expect(parts['1b']).toHaveLength(9);
+    expect(parts['1c']).toHaveLength(12);
+    expect(parts['1d']).toEqual(['t1.book_3_g2', 't1.book_3_g3', 't1.book_3_g4', 't1.book_3_g5', 't1.book_5_br1',
+      't1.book_5_br2', 't1.book_5_br3', 't1.book_7_br1', 't1.book_7_br2']);
+  });
+
+  test("a key no part names is kept, in 'other'; an empty part is left out", () => {
+    const parts = table1Parts([row('t1.book_1'), row('t1.book_15_u1')]);
+    expect(parts.map(p => [p.id, p.rows.map(r => r.key)])).toEqual([['1a', ['t1.book_1']], ['other', ['t1.book_15_u1']]]);
+  });
+});
+
+describe('table titles', () => {
+  test("SRP's, from cluster-notebook's labels (the first header row)", () => {
+    const titles = Object.fromEntries(summaryTables(summary('CLUSTER')).map(t => [t.table, t.title]));
+    expect(titles).toEqual({ t1: '1.', t2: '2.', t3: '3.' });
   });
 });

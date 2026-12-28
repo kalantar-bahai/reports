@@ -29,11 +29,13 @@ web/                            the app: Next.js App Router, React, TypeScript, 
                                 cluster and every place in it, a sheet per layout), places/[id]/growth (placeholder),
                                 sign-in, signout, api/health
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
+  src/components/report/        one component per SRP table (ReportTable picks it): Table1 (tabs 1a-1d), Table2 (ours
+                                and SRP's columns), FigureList (the header facts, Tables 3-5); report pages are wide
   src/lib/clusterNotebook/      the server-only cluster-notebook client: request.ts (gql(), request as the signed-in
                                 user), api.ts (the documents), madeUp.ts (made-up data), index.ts (what screens import)
   src/lib/excel/                spreadsheets with write-excel-file: merged multi-row headers in SRP's export shape
   src/lib/reports/              exports.ts: a column spec per SRP export (SRP's exact headers -> figure keys);
-                                summary.ts: which rows a level shows; srpHeaders.fixture.json: SRP's sample headers and merges
+                                summary.ts: which rows a level shows, Table 1's parts; srpHeaders.fixture.json: SRP's sample headers and merges
   src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
 bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
 .pre-commit-config.yaml         gitleaks, bin/check_pii.py (staged lines and commit message), eslint on web/

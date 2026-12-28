@@ -14,8 +14,8 @@ export default async function GrowthPage({ params }: { params: Promise<{ id: str
   const t = await getTranslations('place');
   return (
     <>
-      <AppHeader title={t('growth')} back="/" />
-      <Page>
+      <AppHeader title={t('growth')} back="/" wide />
+      <Page wide>
         <ReportTabs placeId={id} current="growth" />
         <Card><p className="p-4 text-[15px]">{t('comingSoon')}</p></Card>
       </Page>

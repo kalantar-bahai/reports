@@ -32,8 +32,15 @@ function shown(f: ReportFigure, side: 'ours' | 'srp'): Shown {
 
 const same = (a: Shown, b: Shown) => (a === null ? b === null : b !== null && a.value === b.value);
 
+export interface SummaryTable {
+  table: TableId;
+  /** SRP's title for the table, from cluster-notebook's labels ("Table 2: Core Activities"); null for the header. */
+  title: string | null;
+  rows: SummaryRow[];
+}
+
 /** The rows SRP shows at this level, table by table, in reportFigureKeys' order. */
-export function summaryTables({ keys, report }: ReportSummary): { table: TableId; rows: SummaryRow[] }[] {
+export function summaryTables({ keys, report }: ReportSummary): SummaryTable[] {
   const figures = new Map(report.figures.map(f => [f.key, f]));
   const rowsOf = (table: TableId) => keys
     .filter(k => k.table === table && atLevel(k, report.level))
@@ -43,7 +50,31 @@ export function summaryTables({ keys, report }: ReportSummary): { table: TableId
       const [ours, srp] = [shown(f, 'ours'), shown(f, 'srp')];
       return [{ key: k.key, item: k.label[1] || k.label[0], measure: MEASURE_OF[k.label[2]] ?? null, ours, srp, differs: srp !== null && !same(ours, srp) }];
     });
-  return TABLES.map(table => ({ table, rows: rowsOf(table) })).filter(t => t.rows.length > 0);
+  const titleOf = (table: TableId) => keys.find(k => k.table === table && k.label[0])?.label[0] ?? null;
+  return TABLES.map(table => ({ table, title: titleOf(table), rows: rowsOf(table) })).filter(t => t.rows.length > 0);
+}
+
+// Table 1 in SRP's four parts (its report's Tables 1a-1d): the core sequence, Books 8-10 and 11-14 by unit, and the
+// branch courses. By key, in SRP's order within each part.
+const units = (books: number[]) => books.flatMap(b => [1, 2, 3].map(u => `t1.book_${b}_u${u}`));
+export const TABLE1_PARTS = [
+  { id: '1a', keys: ['t1.book_1', 't1.book_2', 't1.book_3_g1', 't1.book_4', 't1.book_5', 't1.book_6', 't1.book_7'] },
+  { id: '1b', keys: units([8, 9, 10]) },
+  { id: '1c', keys: units([11, 12, 13, 14]) },
+  { id: '1d', keys: ['t1.book_3_g2', 't1.book_3_g3', 't1.book_3_g4', 't1.book_3_g5', 't1.book_5_br1', 't1.book_5_br2',
+    't1.book_5_br3', 't1.book_7_br1', 't1.book_7_br2'] },
+] as const;
+export type Table1PartId = (typeof TABLE1_PARTS)[number]['id'] | 'other';
+
+/** Table 1's rows by part. A key cluster-notebook adds that no part names goes in 'other', so nothing is dropped. */
+export function table1Parts(rows: SummaryRow[]): { id: Table1PartId; rows: SummaryRow[] }[] {
+  const byKey = new Map(rows.map(r => [r.key, r]));
+  const parts: { id: Table1PartId; rows: SummaryRow[] }[] = TABLE1_PARTS.map(p => ({
+    id: p.id, rows: p.keys.flatMap(k => byKey.get(k) ?? []),
+  }));
+  const named = new Set<string>(TABLE1_PARTS.flatMap(p => p.keys));
+  parts.push({ id: 'other', rows: rows.filter(r => !named.has(r.key)) });
+  return parts.filter(p => p.rows.length > 0);
 }
 
 const atLevel = (k: ReportFigureKey, level: ReportLevel) => k.levels.includes(level);
