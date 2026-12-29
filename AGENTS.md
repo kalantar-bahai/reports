@@ -87,7 +87,9 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
 - Never commit or paste personal data (names, emails, phones, addresses, srp-client uuids) into code, tests,
   commits, issues or pull requests. Tests and examples use made-up data only.
 - No real place names either (clusters, localities, nuclei, regions) in any repository text: issues, pull requests,
-  commits, docs, tests. Use placeholders, as for people (owner, 2026-12-28).
+  commits, docs, tests. Use placeholders, as for people (owner, 2026-12-28). There is no automatic check, no list
+  of names and no secret: scans happen on request, run by cluster-notebook against its local database, and report
+  file:line only.
 - Exports (spreadsheets, PDF) are personal data leaving our systems: counts only until the owner's export rules are
   in cluster-notebook's `docs/authorization-rules.md`.
 - Every commit is vetted: review the staged diff and message, and let the pre-commit hooks run (never
