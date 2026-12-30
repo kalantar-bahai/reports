@@ -105,8 +105,11 @@ export interface CycleActions {
   reopenCycleFigures(cycleId: string, placeId: string, reason: string): Promise<ReportCycle>;
   /** No cycleId: the begun cycle starting on cycleStart, not stored yet, which this stores. */
   setCycleComment(cycleId: string | null, placeId: string, text: string | null, cycleStart: string): Promise<ReportCycle>;
-  /** No cycleId: the begun cycle, not stored yet (or a cluster's first), stored with these dates. */
-  editCycleDates(clusterId: string, start: string, end: string, cycleId: string | null): Promise<ReportCycle>;
+  /**
+   * No cycleId: the begun cycle starting on cycleStart, not stored yet, stored with these dates; with no cycleStart
+   * either, the cluster's next cycle (a cluster's first is made this way).
+   */
+  editCycleDates(clusterId: string, start: string, end: string, cycleId: string | null, cycleStart: string | null): Promise<ReportCycle>;
 }
 
 /** What the app reads from cluster-notebook: the API (api.ts), or made-up data (madeUp.ts). */

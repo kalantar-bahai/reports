@@ -57,13 +57,25 @@ describe('made-up cycles', () => {
   });
 
   test("dates: the begun cycle is stored with them and keeps its first day; an ended cycle's never change; then the next", async () => {
-    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-10-15', '2027-01-31', null))).toBe('BAD_DATES');
-    const stored = await madeUp.editCycleDates('made-up-cluster', '2026-11-01', '2027-01-15', null);
+    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-10-15', '2027-01-31', null, '2026-11-01'))).toBe('BAD_DATES');
+    const stored = await madeUp.editCycleDates('made-up-cluster', '2026-11-01', '2027-01-15', null, '2026-11-01');
     expect(stored).toMatchObject({ id: 'made-up-cycle-2026-11-01', begun: true, end: '2027-01-15' });
-    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-08-01', '2027-01-31', 'made-up-cycle-2026-08-01'))).toBe('CYCLE_ENDED');
+    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-08-01', '2027-01-31', 'made-up-cycle-2026-08-01', null))).toBe('CYCLE_ENDED');
     // With the begun one stored, no cycle is listed that hasn't begun; one may still be stored ahead, after it.
     expect((await cycles('made-up-cluster'))[0].start).toBe('2026-11-01');
-    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2027-01-10', '2027-04-30', null))).toBe('OVERLAP');
-    expect(await madeUp.editCycleDates('made-up-cluster', '2027-01-16', '2027-04-30', null)).toMatchObject({ begun: false, start: '2027-01-16' });
+    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2027-01-10', '2027-04-30', null, null))).toBe('OVERLAP');
+    expect(await madeUp.editCycleDates('made-up-cluster', '2027-01-16', '2027-04-30', null, null)).toMatchObject({ begun: false, start: '2027-01-16' });
+  });
+
+  test('two begun cycles not stored yet, an ended one and the current one: each named by its first day', async () => {
+    resetMadeUpCycles(11);
+    const listed = await cycles('made-up-cluster');
+    expect(listed.slice(0, 2)).toMatchObject([{ id: null, start: '2026-11-01', ended: false }, { id: null, start: '2026-08-01', ended: true }]);
+    expect(listed[1]).toMatchObject({ status: 'PRELIMINARY', figuresSource: 'COMPUTED', canFinalize: true, canEditDates: false });
+    // Edit dates on the current one stores it, and the ended one before it, never the ended one with its dates.
+    const stored = await madeUp.editCycleDates('made-up-cluster', '2026-11-01', '2027-01-15', null, '2026-11-01');
+    expect(stored).toMatchObject({ id: 'made-up-cycle-2026-11-01', start: '2026-11-01', end: '2027-01-15' });
+    expect((await cycles('made-up-cluster')).slice(0, 2)).toMatchObject([
+      { id: 'made-up-cycle-2026-11-01', end: '2027-01-15' }, { id: 'made-up-cycle-2026-08-01', end: '2026-10-31' }]);
   });
 });

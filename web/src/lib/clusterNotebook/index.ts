@@ -25,8 +25,8 @@ export const reopenCycleFigures = async (cycleId: string, placeId: string, reaso
   (await source()).reopenCycleFigures(cycleId, placeId, reason);
 export const setCycleComment = async (cycleId: string | null, placeId: string, text: string | null, cycleStart: string) =>
   (await source()).setCycleComment(cycleId, placeId, text, cycleStart);
-export const editCycleDates = async (clusterId: string, start: string, end: string, cycleId: string | null) =>
-  (await source()).editCycleDates(clusterId, start, end, cycleId);
+export const editCycleDates = async (clusterId: string, start: string, end: string, cycleId: string | null, cycleStart: string | null) =>
+  (await source()).editCycleDates(clusterId, start, end, cycleId, cycleStart);
 
 /** How to address the person: nickname, else first name, else family name. */
 export function displayName(me: Me): string {

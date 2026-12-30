@@ -124,7 +124,8 @@ export function DatesForm({ target, start, end }: { target: CycleTarget; start: 
         <form className="flex flex-col gap-2" onSubmit={e => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
-          run(() => editDatesAction(target.clusterId, target.placeId, target.cycleId, String(data.get('start')), String(data.get('end'))), close);
+          run(() => editDatesAction(target.clusterId, target.placeId, target.cycleId, target.start, String(data.get('start')),
+            String(data.get('end'))), close);
         }}>
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-col gap-1">
