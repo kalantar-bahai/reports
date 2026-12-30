@@ -160,12 +160,11 @@
     },
     "current": "Current cycle · {start} – {end}",
     "cycle": "Cycle · {start} – {end}",
-    "next": "Next cycle · {start} – {end}",
     "noCycles": "This cluster has no cycles yet.",
     "noRows": "No cycle has figures here yet.",
     "status": {
       "none": "No figures yet",
-      "preliminary": "Preliminary · last refreshed {time}",
+      "preliminary": "Preliminary · worked out {time}",
       "finalBy": "becomes final by itself {date} if not finalized",
       "final": "Final · finalized {time}",
       "finalByItself": "Final by itself on {date}",
@@ -185,7 +184,6 @@
     },
     "cycleEnding": "Cycle ending",
     "buttons": {
-      "refresh": "Refresh figures",
       "finalize": "Refresh and finalize",
       "comment": "Edit comment",
       "addComment": "Add comment",
@@ -195,7 +193,7 @@
       "cancel": "Cancel",
       "working": "Working…"
     },
-    "buttonsNote": "Only people who may edit at this place see these buttons. Refresh as late data comes in; finalizing refreshes once more. Once final, the figures and the comment no longer change.",
+    "buttonsNote": "Only people who may edit at this place see these buttons. Until a cycle is final, its figures are worked out afresh each time the page opens. Once final, the figures and the comment no longer change.",
     "comment": "Comment",
     "reason": "Why reopen? (required)",
     "reopenConfirm": "Reopen the figures",

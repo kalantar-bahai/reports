@@ -24,10 +24,10 @@ const place: ReportFigures = {
 };
 function cycle(start: string, end: string, n: number, over: Partial<ReportCycle> = {}): ReportCycle {
   return {
-    id: `made-up-cycle-${start}`, clusterId: 'made-up-cluster', placeId: 'made-up-cluster', start, end, source: 'HERE', isNext: false,
+    id: `made-up-cycle-${start}`, clusterId: 'made-up-cluster', placeId: 'made-up-cluster', start, end, source: 'HERE', begun: true,
     ended: true, finalByItselfOn: null, status: 'FINAL', figuresSource: 'COMPUTED', computedAt: null, finalizedAt: null,
     finalizedAutomatically: false, reopenedAt: null, reopenReason: null, comment: null, commentUpdatedAt: null,
-    canRefresh: false, canFinalize: false, canReopen: false, canComment: false, canEditDates: false,
+    canFinalize: false, canReopen: false, canComment: false, canEditDates: false,
     figures: MADE_UP_KEYS.map((k, i) => figure(k.key, k.kind, {
       number: k.kind === 'NUMBER' ? n * 100 + i : null, yes: k.kind === 'YES_NO' ? true : null,
       text: k.kind === 'TEXT' ? `Made-up ${k.key}` : null, srpNumber: 999,
@@ -35,10 +35,9 @@ function cycle(start: string, end: string, n: number, over: Partial<ReportCycle>
     ...over,
   };
 }
-// Newest first, as cluster-notebook gives them: the next one (no figures), the current, a final one, one SRP imported.
+// Newest first, as cluster-notebook gives them: the current (not stored yet), a final one, one SRP imported, one without figures.
 const CYCLES = [
-  cycle('2027-02-01', '2027-04-30', 0, { id: null, isNext: true, status: 'NONE', figures: [] }),
-  cycle('2026-11-01', '2027-01-31', 3, { status: 'PRELIMINARY', ended: false }),
+  cycle('2026-11-01', '2027-01-31', 3, { id: null, source: null, status: 'PRELIMINARY', ended: false }),
   cycle('2026-08-01', '2026-10-31', 2, { finalizedAutomatically: true }),
   cycle('2026-05-01', '2026-07-31', 1, { source: 'SRP_IMPORT', figuresSource: 'SRP_IMPORT' }),
   cycle('2026-02-01', '2026-04-30', 0, { status: 'NONE', figures: [] }),
@@ -110,5 +109,5 @@ test('each level has its growth layout, as its summary', () => {
   expect(growthSpecFor({ level: 'NUCLEUS', nucleusType: 'Neighborhood' })).toBe(FOCUS_NEIGHBOURHOOD_GROWTH);
   expect(growthSpecFor({ level: 'NUCLEUS', nucleusType: 'Other' })).toBe(NUCLEUS_GROWTH);
   expect(growthTitles(CLUSTER_GROWTH).t3).toBe('Table 3: Expansion during Cycles of Activities');
-  expect(statusText(CYCLES[2])).toBe('Final (by itself)');
+  expect(statusText(CYCLES[1])).toBe('Final (by itself)');
 });

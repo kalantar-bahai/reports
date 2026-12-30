@@ -9,50 +9,61 @@ const at = (list: ReportCycle[], start: string) => list.find(c => c.start === st
 const codeOf = (p: Promise<unknown>) => p.then(() => null, (e: { code?: string }) => e.code);
 
 describe('made-up cycles', () => {
-  test('newest first with the next on top; every status between the places', async () => {
+  test('newest first, the begun one on top not stored yet, with figures; none not begun; every status between the places', async () => {
     const cluster = await cycles('made-up-cluster');
-    expect(cluster[0]).toMatchObject({ isNext: true, id: null, start: '2027-02-01', end: '2027-04-30', status: 'NONE' });
-    expect(cluster.slice(1).map(c => c.start)).toEqual([...cluster.slice(1).map(c => c.start)].sort().reverse());
-    expect(at(cluster, '2026-11-01')).toMatchObject({ status: 'PRELIMINARY', ended: false, finalByItselfOn: '2027-02-10', canFinalize: false });
+    expect(cluster[0]).toMatchObject({ id: null, begun: true, ended: false, start: '2026-11-01', end: '2027-01-31', status: 'PRELIMINARY',
+      figuresSource: 'COMPUTED', finalByItselfOn: '2027-02-10', canFinalize: false, canComment: true, canEditDates: true });
+    expect(cluster[0].figures.length).toBeGreaterThan(0);
+    expect(Date.parse(cluster[0].computedAt!)).toBeGreaterThan(Date.now() - 60_000);
+    expect(cluster.every(c => c.begun)).toBe(true);
+    expect(cluster.map(c => c.start)).toEqual([...cluster.map(c => c.start)].sort().reverse());
     expect(at(cluster, '2025-11-01')).toMatchObject({ status: 'FINAL', figuresSource: 'SRP_IMPORT', source: 'SRP_IMPORT' });
     expect(at(cluster, '2026-02-01')).toMatchObject({ status: 'FINAL', finalizedAutomatically: true });
     expect(at(await cycles('made-up-locality'), '2025-11-01').status).toBe('NONE');
     expect(at(await cycles('made-up-nucleus'), '2026-08-01')).toMatchObject({ status: 'PRELIMINARY', canFinalize: true });
     expect(at(await cycles('made-up-nucleus'), '2026-08-01').reopenReason).toMatch(/^Made-up/);
-    expect(at(await cycles('made-up-hamlet'), '2026-11-01')).toMatchObject({ status: 'NONE', figures: [] });
+    expect(at(await cycles('made-up-hamlet'), '2026-11-01')).toMatchObject({ id: null, status: 'PRELIMINARY' });
     // Ours only: no SRP figure in a cycle, but for what only SRP holds.
     const figures = at(cluster, '2026-05-01').figures;
     expect(figures.every(f => f.srpNumber === null && f.srpYes === null)).toBe(true);
     expect(figures.find(f => f.key === 'h.region')?.srpText).toBe('Made-up Region');
   });
 
-  test('refresh, finalize, reopen and comment, refused as cluster-notebook refuses', async () => {
+  test('finalize, reopen and comment, refused as cluster-notebook refuses', async () => {
     const id = 'made-up-cycle-2026-08-01';
-    expect(await codeOf(madeUp.finalizeCycleFigures('made-up-cycle-2026-11-01', 'made-up-cluster'))).toBe('CYCLE_NOT_ENDED');
-    expect(await codeOf(madeUp.refreshCycleFigures(id, 'made-up-cluster'))).toBe('CYCLE_FINAL');
-    expect(await codeOf(madeUp.setCycleComment(id, 'made-up-cluster', 'Made-up'))).toBe('CYCLE_FINAL');
-    const refreshed = await madeUp.refreshCycleFigures(id, 'made-up-nucleus');
-    expect(refreshed.status).toBe('PRELIMINARY');
-    const final = await madeUp.finalizeCycleFigures(id, 'made-up-nucleus');
-    expect(final).toMatchObject({ status: 'FINAL', canRefresh: false, canComment: false, canReopen: true });
+    expect(await codeOf(madeUp.finalizeCycleFigures(null, 'made-up-cluster', '2026-11-01'))).toBe('CYCLE_NOT_ENDED');
+    expect(await codeOf(madeUp.setCycleComment(id, 'made-up-cluster', 'Made-up', '2026-08-01'))).toBe('CYCLE_FINAL');
+    const final = await madeUp.finalizeCycleFigures(id, 'made-up-nucleus', '2026-08-01');
+    expect(final).toMatchObject({ status: 'FINAL', canComment: false, canReopen: true });
     expect(await codeOf(madeUp.reopenCycleFigures(id, 'made-up-nucleus', ' '))).toBe('BAD_INPUT');
     expect(await madeUp.reopenCycleFigures(id, 'made-up-nucleus', 'Made-up reason')).toMatchObject({ status: 'PRELIMINARY', reopenReason: 'Made-up reason' });
-    expect((await madeUp.setCycleComment(id, 'made-up-nucleus', 'Made-up note')).comment).toBe('Made-up note');
-    expect((await madeUp.setCycleComment(id, 'made-up-nucleus', '  ')).comment).toBeNull();
-    // SRP's imported figures, reopened, are never worked out here.
+    expect((await madeUp.setCycleComment(id, 'made-up-nucleus', 'Made-up note', '2026-08-01')).comment).toBe('Made-up note');
+    expect((await madeUp.setCycleComment(id, 'made-up-nucleus', '  ', '2026-08-01')).comment).toBeNull();
+    // SRP's imported figures, reopened, are made final again as they are.
     await madeUp.reopenCycleFigures('made-up-cycle-2025-11-01', 'made-up-cluster', 'Made-up reason');
-    expect(await codeOf(madeUp.refreshCycleFigures('made-up-cycle-2025-11-01', 'made-up-cluster'))).toBe('IMPORTED');
-    expect((await madeUp.finalizeCycleFigures('made-up-cycle-2025-11-01', 'made-up-cluster')).figuresSource).toBe('SRP_IMPORT');
-    expect(await codeOf(madeUp.refreshCycleFigures('made-up-nowhere', 'made-up-cluster'))).toBe('NOT_FOUND');
+    expect((await madeUp.finalizeCycleFigures('made-up-cycle-2025-11-01', 'made-up-cluster', '2025-11-01')).figuresSource).toBe('SRP_IMPORT');
+    expect(await codeOf(madeUp.finalizeCycleFigures('made-up-nowhere', 'made-up-cluster', '2026-11-01'))).toBe('NOT_FOUND');
   });
 
-  test("dates: the next cycle is stored once they're set; an ended cycle's never change; a begun one keeps its first day", async () => {
-    const stored = await madeUp.editCycleDates('made-up-cluster', '2027-02-01', '2027-05-31', null);
-    expect(stored).toMatchObject({ id: 'made-up-cycle-2027-02-01', isNext: false, end: '2027-05-31' });
-    expect((await cycles('made-up-cluster'))[0]).toMatchObject({ isNext: true, start: '2027-06-01' });
-    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2027-05-01', '2027-07-31', null))).toBe('OVERLAP');
+  test('the begun cycle is stored on its first write, and keeps what was written', async () => {
+    expect(await codeOf(madeUp.finalizeCycleFigures(null, 'made-up-cluster', '2026-11-01'))).toBe('CYCLE_NOT_ENDED');
+    expect((await cycles('made-up-cluster'))[0].id).toBeNull();
+    // Named by its first day: one that isn't the begun cycle isn't found.
+    expect(await codeOf(madeUp.setCycleComment(null, 'made-up-cluster', 'Made-up', '2027-02-01'))).toBe('NOT_FOUND');
+    const stored = await madeUp.setCycleComment(null, 'made-up-locality', 'Made-up note', '2026-11-01');
+    expect(stored).toMatchObject({ id: 'made-up-cycle-2026-11-01', source: 'HERE', comment: 'Made-up note', status: 'PRELIMINARY' });
+    expect((await cycles('made-up-locality'))[0]).toMatchObject({ id: 'made-up-cycle-2026-11-01', comment: 'Made-up note' });
+    expect((await cycles('made-up-cluster'))[0]).toMatchObject({ id: 'made-up-cycle-2026-11-01', comment: null });
+  });
+
+  test("dates: the begun cycle is stored with them and keeps its first day; an ended cycle's never change; then the next", async () => {
+    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-10-15', '2027-01-31', null))).toBe('BAD_DATES');
+    const stored = await madeUp.editCycleDates('made-up-cluster', '2026-11-01', '2027-01-15', null);
+    expect(stored).toMatchObject({ id: 'made-up-cycle-2026-11-01', begun: true, end: '2027-01-15' });
     expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-08-01', '2027-01-31', 'made-up-cycle-2026-08-01'))).toBe('CYCLE_ENDED');
-    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2026-10-15', '2027-01-31', 'made-up-cycle-2026-11-01'))).toBe('BAD_DATES');
-    expect((await madeUp.editCycleDates('made-up-cluster', '2026-11-01', '2027-01-15', 'made-up-cycle-2026-11-01')).end).toBe('2027-01-15');
+    // With the begun one stored, no cycle is listed that hasn't begun; one may still be stored ahead, after it.
+    expect((await cycles('made-up-cluster'))[0].start).toBe('2026-11-01');
+    expect(await codeOf(madeUp.editCycleDates('made-up-cluster', '2027-01-10', '2027-04-30', null))).toBe('OVERLAP');
+    expect(await madeUp.editCycleDates('made-up-cluster', '2027-01-16', '2027-04-30', null)).toMatchObject({ begun: false, start: '2027-01-16' });
   });
 });

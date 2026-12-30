@@ -36,9 +36,9 @@ export interface GrowthTable {
   lines: GrowthLine[];
 }
 
-/** The cycles with figures, oldest first: the last `range` of them, or all. The next cycle, and any with none yet, aren't rows. */
+/** The cycles with figures, oldest first, stored or not: the last `range` of them, or all. One with none yet isn't a row. */
 export function cycleRows(cycles: ReportCycle[], range: CycleRange): ReportCycle[] {
-  const rows = cycles.filter(c => !c.isNext && c.status !== 'NONE').sort((a, b) => a.start.localeCompare(b.start));
+  const rows = cycles.filter(c => c.status !== 'NONE').sort((a, b) => a.start.localeCompare(b.start));
   return range === 'all' ? rows : rows.slice(-Number(range));
 }
 
@@ -64,11 +64,12 @@ export function growthTables(keys: ReportFigureKey[], level: ReportLevel, rows: 
   });
 }
 
-/** The current cycle: the newest one stored, not the next. Null for a cluster with none yet. */
-export const currentCycle = (cycles: ReportCycle[]): ReportCycle | null => cycles.find(c => !c.isNext) ?? null;
-
-/** The next cycle, not stored yet, where cluster-notebook proposes one. */
-export const nextCycle = (cycles: ReportCycle[]): ReportCycle | null => cycles.find(c => c.isNext) ?? null;
+/**
+ * The current cycle: the newest that has begun, stored or not (cluster-notebook #803 always lists it, its figures worked
+ * out afresh until final). Null for a cluster with none yet.
+ */
+export const currentCycle = (cycles: ReportCycle[]): ReportCycle | null =>
+  cycles.filter(c => c.begun).sort((a, b) => b.start.localeCompare(a.start))[0] ?? null;
 
 /** What a cycle's row says it is: SRP's own frozen figures, final (by hand or by itself), or preliminary. */
 export type RowStatus = 'fromSrp' | 'final' | 'finalByItself' | 'preliminary' | 'none';
@@ -89,5 +90,6 @@ export const commentCycles = (rows: ReportCycle[]) =>
 /** The cycles with a panel of their own: the current one, and any other whose figures aren't final yet (or again). */
 export const panelCycles = (cycles: ReportCycle[]) => {
   const current = currentCycle(cycles);
-  return cycles.filter(c => !c.isNext && (c === current || c.status === 'PRELIMINARY'));
+  return cycles.filter(c => c === current || (c.begun && c.status === 'PRELIMINARY'))
+    .sort((a, b) => (a === current ? -1 : b === current ? 1 : b.start.localeCompare(a.start)));
 };

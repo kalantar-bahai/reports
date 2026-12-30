@@ -19,12 +19,12 @@ export const getReportSummary = async (placeId: string) => (await source()).getR
 export const getOpenablePlaces = async () => (await source()).getOpenablePlaces();
 export const getClusterReport = async (clusterId: string) => (await source()).getClusterReport(clusterId);
 export const getGrowthProfile = async (placeId: string) => (await source()).getGrowthProfile(placeId);
-export const refreshCycleFigures = async (cycleId: string, placeId: string) => (await source()).refreshCycleFigures(cycleId, placeId);
-export const finalizeCycleFigures = async (cycleId: string, placeId: string) => (await source()).finalizeCycleFigures(cycleId, placeId);
+export const finalizeCycleFigures = async (cycleId: string | null, placeId: string, cycleStart: string) =>
+  (await source()).finalizeCycleFigures(cycleId, placeId, cycleStart);
 export const reopenCycleFigures = async (cycleId: string, placeId: string, reason: string) =>
   (await source()).reopenCycleFigures(cycleId, placeId, reason);
-export const setCycleComment = async (cycleId: string, placeId: string, text: string | null) =>
-  (await source()).setCycleComment(cycleId, placeId, text);
+export const setCycleComment = async (cycleId: string | null, placeId: string, text: string | null, cycleStart: string) =>
+  (await source()).setCycleComment(cycleId, placeId, text, cycleStart);
 export const editCycleDates = async (clusterId: string, start: string, end: string, cycleId: string | null) =>
   (await source()).editCycleDates(clusterId, start, end, cycleId);
 

@@ -19,15 +19,15 @@ const render = async (id: string, cycles?: string) =>
 const rowsOf = (html: string) => [...new Set([...html.matchAll(/data-cycle="([^"]+)"/g)].map(m => m[1]))];
 
 describe('a growth profile with made-up data', () => {
-  test('a cluster: the current cycle and its buttons, the next cycle, the last 4 cycles oldest first, each table', async () => {
+  test('a cluster: the current cycle, not stored yet, with its figures and buttons; the last 4 cycles oldest first, each table', async () => {
     const html = await render('made-up-cluster');
     expect(html).toContain('Current cycle · Nov 1, 2026 – Jan 31, 2027');
-    expect(html).toMatch(/Preliminary · last refreshed Dec 27, 2026, 2:05\sPM EST · becomes final by itself Feb 10, 2027 if not finalized · Computed here/);
-    expect(html).toContain('Refresh figures');
-    expect(html).toContain('Edit comment');
-    // Not ended: not finalized yet.
+    expect(html).toMatch(/Preliminary · worked out [^·]+ · becomes final by itself Feb 10, 2027 if not finalized · Computed here/);
+    expect(html).toMatch(/data-panel="2026-11-01"[^]*?Add comment[^]*?Edit dates/);
+    // Worked out afresh on each read, so no Refresh; not ended, so not finalized yet; no cycle listed that hasn't begun.
+    expect(html).not.toContain('Refresh figures');
     expect(html).not.toContain('Refresh and finalize');
-    expect(html).toContain('Next cycle · Feb 1, 2027 – Apr 30, 2027');
+    expect(html).not.toContain('Next cycle');
     expect(rowsOf(html)).toEqual(['2026-02-01', '2026-05-01', '2026-08-01', '2026-11-01']);
     for (const title of ['Table 1:', 'Table 2: Core Activities', 'Table 3: Expansion during Cycles of Activities', 'Table 4:', 'Table 5:']) {
       expect(html).toContain(title);
@@ -72,13 +72,18 @@ describe('a growth profile with made-up data', () => {
     expect(html).toMatch(/Reopened Dec 2, 2026, 2:05\sPM EST: Made-up reason: two study circles were recorded late\./);
     expect(html).toMatch(/data-panel="2026-08-01"[^]*Refresh and finalize/);
     // A reopened cycle isn't made final by itself again.
-    expect(html).not.toMatch(/data-panel="2026-08-01"[^]*?becomes final by itself[^]*?data-panel="next"/);
+    expect(html).not.toMatch(/data-panel="2026-08-01"[^]*?becomes final by itself/);
     expect(html).toContain('Concentric Circles');
     expect(html).toContain('Estimate');
     expect(html).not.toContain('Table 5');
   });
 
   test('a cycle with no figures yet says so, and is not a row', async () => {
+    const real = madeUp.getGrowthProfile;
+    vi.spyOn(madeUp, 'getGrowthProfile').mockImplementation(async id => {
+      const profile = (await real(id))!;
+      return { ...profile, cycles: profile.cycles.map(c => (c.id === null ? { ...c, status: 'NONE' as const, figuresSource: null, figures: [] } : c)) };
+    });
     const html = await render('made-up-hamlet');
     expect(html).toMatch(/data-panel="2026-11-01"[^]*?No figures yet/);
     expect(rowsOf(html)).not.toContain('2026-11-01');
@@ -89,7 +94,7 @@ describe('a growth profile with made-up data', () => {
     expect(html).toContain('Cycle comments');
     const comments = [...html.matchAll(/data-comment="([^"]+)"/g)].map(m => m[1]);
     expect(comments).toEqual(['2026-11-01', '2026-08-01', '2026-05-01', '2026-02-01']);
-    expect(html).toMatch(/data-comment="2026-11-01"[^]*?draft[^]*?Made-up comment in progress/);
+    expect(html).toMatch(/data-comment="2026-11-01"[^]*?draft[^]*?Add comment[^]*?No comment\./);
     expect(html).toMatch(/data-comment="2026-08-01"[^]*?Reopen[^]*?Made-up comment: home visits/);
   });
 
@@ -97,7 +102,7 @@ describe('a growth profile with made-up data', () => {
     const real = madeUp.getGrowthProfile;
     vi.spyOn(madeUp, 'getGrowthProfile').mockImplementation(async id => {
       const profile = (await real(id))!;
-      return { ...profile, cycles: profile.cycles.map(c => ({ ...c, canRefresh: false, canFinalize: false, canReopen: false, canComment: false, canEditDates: false })) };
+      return { ...profile, cycles: profile.cycles.map(c => ({ ...c, canFinalize: false, canReopen: false, canComment: false, canEditDates: false })) };
     });
     const html = await render('made-up-cluster');
     for (const button of ['Refresh figures', 'Refresh and finalize', 'Edit comment', 'Add comment', 'Reopen', 'Edit dates']) {

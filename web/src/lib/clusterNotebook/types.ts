@@ -64,15 +64,16 @@ export type CycleStatus = 'NONE' | 'PRELIMINARY' | 'FINAL';
 
 /** One of a cluster's cycles, with one place's figures and comment for it (cluster-notebook #722). */
 export interface ReportCycle {
-  /** Null for the next cycle, not stored yet (isNext). */
+  /** Null for the begun cycle while it isn't stored yet: cluster-notebook stores it on the first write (#803). */
   id: string | null;
   clusterId: string;
   placeId: string;
   start: string;
   end: string;
-  /** Null for the next cycle. */
+  /** Null while it isn't stored. */
   source: 'SRP_IMPORT' | 'HERE' | null;
-  isNext: boolean;
+  /** Its first day has come (New York date). The newest begun one is the current cycle (#803). */
+  begun: boolean;
   /** Its last day is past: it may be finalized. */
   ended: boolean;
   /** A cycle made here is finalized by itself on this date if nobody did; null for an imported one. */
@@ -84,11 +85,10 @@ export interface ReportCycle {
   finalizedAutomatically: boolean;
   reopenedAt: string | null;
   reopenReason: string | null;
-  /** Every key, in reportFigureKeys' order; empty while status is NONE. */
+  /** Every key, in reportFigureKeys' order; empty while status is NONE. Worked out afresh on each read until final. */
   figures: ReportFigure[];
   comment: string | null;
   commentUpdatedAt: string | null;
-  canRefresh: boolean;
   canFinalize: boolean;
   canReopen: boolean;
   canComment: boolean;
@@ -100,11 +100,12 @@ export interface GrowthProfile { summary: ReportSummary; cycles: ReportCycle[] }
 
 /** What the growth profile's buttons do; each answers cluster-notebook's updated cycle. */
 export interface CycleActions {
-  refreshCycleFigures(cycleId: string, placeId: string): Promise<ReportCycle>;
-  finalizeCycleFigures(cycleId: string, placeId: string): Promise<ReportCycle>;
+  /** No cycleId: the begun cycle starting on cycleStart, not stored yet, which this stores. */
+  finalizeCycleFigures(cycleId: string | null, placeId: string, cycleStart: string): Promise<ReportCycle>;
   reopenCycleFigures(cycleId: string, placeId: string, reason: string): Promise<ReportCycle>;
-  setCycleComment(cycleId: string, placeId: string, text: string | null): Promise<ReportCycle>;
-  /** No cycleId: store the next cycle with these dates. */
+  /** No cycleId: the begun cycle starting on cycleStart, not stored yet, which this stores. */
+  setCycleComment(cycleId: string | null, placeId: string, text: string | null, cycleStart: string): Promise<ReportCycle>;
+  /** No cycleId: the begun cycle, not stored yet (or a cluster's first), stored with these dates. */
   editCycleDates(clusterId: string, start: string, end: string, cycleId: string | null): Promise<ReportCycle>;
 }
 
