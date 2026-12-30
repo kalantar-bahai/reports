@@ -319,7 +319,7 @@ export function statusText(cycle: ReportCycle): string {
 
 /** The cycles a growth profile file holds: those with figures, oldest first, as SRP's All Cycles. */
 export const cyclesWithFigures = (cycles: ReportCycle[]) =>
-  cycles.filter(c => !c.isNext && c.status !== 'NONE').sort((a, b) => a.start.localeCompare(b.start));
+  cycles.filter(c => c.status !== 'NONE').sort((a, b) => a.start.localeCompare(b.start));
 
 /** A growth profile's file: "Latest Cycle" (the newest cycle with figures) and "All Cycles". */
 export function growthSheets(spec: ExportSpec, report: ReportFigures, cycles: ReportCycle[]): SheetSpec[] {

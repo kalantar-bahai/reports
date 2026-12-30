@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import {
   ClusterNotebookCodedError, ClusterNotebookForbiddenError, editCycleDates, finalizeCycleFigures, NotFoundError,
-  refreshCycleFigures, reopenCycleFigures, setCycleComment,
+  reopenCycleFigures, setCycleComment,
 } from '@/lib/clusterNotebook';
 import { isSignedIn } from '@/lib/session';
 
@@ -18,6 +18,8 @@ const CODES = new Set(['FORBIDDEN', 'NOT_FOUND', 'CYCLE_FINAL', 'CYCLE_NOT_ENDED
   'OVERLAP', 'CYCLE_ENDED']);
 
 const id = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 200;
+/** A stored cycle's id, or null for the begun one that isn't stored yet. */
+const cycle = (v: unknown): v is string | null => v === null || id(v);
 const date = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
@@ -37,12 +39,10 @@ async function act(what: string, placeId: string, valid: boolean, run: () => Pro
   return null;
 }
 
-export async function refreshAction(cycleId: string, placeId: string): Promise<CycleResult> {
-  return act('refreshCycleFigures', placeId, id(cycleId) && id(placeId), () => refreshCycleFigures(cycleId, placeId));
-}
-
-export async function finalizeAction(cycleId: string, placeId: string): Promise<CycleResult> {
-  return act('finalizeCycleFigures', placeId, id(cycleId) && id(placeId), () => finalizeCycleFigures(cycleId, placeId));
+/** No cycleId: the begun cycle starting on cycleStart, not stored yet. */
+export async function finalizeAction(cycleId: string | null, placeId: string, cycleStart: string): Promise<CycleResult> {
+  return act('finalizeCycleFigures', placeId, cycle(cycleId) && id(placeId) && date(cycleStart),
+    () => finalizeCycleFigures(cycleId, placeId, cycleStart));
 }
 
 /** Reopens final figures; the reason is required. */
@@ -52,13 +52,14 @@ export async function reopenAction(cycleId: string, placeId: string, reason: str
 }
 
 /** Sets the place's comment on a cycle, as typed; blank clears it. */
-export async function commentAction(cycleId: string, placeId: string, comment: string): Promise<CycleResult> {
-  return act('setCycleComment', placeId, id(cycleId) && id(placeId) && text(comment, 10_000),
-    () => setCycleComment(cycleId, placeId, comment.trim() === '' ? null : comment));
+/** No cycleId: the begun cycle starting on cycleStart, not stored yet. */
+export async function commentAction(cycleId: string | null, placeId: string, comment: string, cycleStart: string): Promise<CycleResult> {
+  return act('setCycleComment', placeId, cycle(cycleId) && id(placeId) && text(comment, 10_000) && date(cycleStart),
+    () => setCycleComment(cycleId, placeId, comment.trim() === '' ? null : comment, cycleStart));
 }
 
-/** Changes a cycle's dates, or (no cycleId) stores the next cycle with these. */
+/** Changes a cycle's dates; no cycleId: the begun cycle not stored yet (or a cluster's first), stored with these. */
 export async function editDatesAction(clusterId: string, placeId: string, cycleId: string | null, start: string, end: string): Promise<CycleResult> {
-  return act('editCycleDates', placeId, id(clusterId) && id(placeId) && (cycleId === null || id(cycleId)) && date(start) && date(end),
+  return act('editCycleDates', placeId, id(clusterId) && id(placeId) && cycle(cycleId) && date(start) && date(end),
     () => editCycleDates(clusterId, start, end, cycleId));
 }

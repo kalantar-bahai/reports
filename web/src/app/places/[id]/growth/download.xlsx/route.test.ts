@@ -29,7 +29,7 @@ test('a locality and a nucleus: their own layouts, only the cycles worked out fo
   expect(locality.A7).toBe('Made-up Town');
   expect(locality.A8).toBeUndefined();
   const nucleus = await get('made-up-hamlet');
-  expect(name(nucleus)).toBe('Nucleus Growth Profile – Made-up Hamlet – 2026-10-31.xlsx');
+  expect(name(nucleus)).toBe('Nucleus Growth Profile – Made-up Hamlet – 2027-01-31.xlsx');
 });
 
 test('an unknown place is 404; signed out is 401', async () => {

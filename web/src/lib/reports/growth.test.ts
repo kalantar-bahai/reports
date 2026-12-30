@@ -1,22 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import { MADE_UP_KEYS } from '@/lib/clusterNotebook/madeUpKeys';
 import type { ReportCycle } from '@/lib/clusterNotebook/types';
-import { commentCycles, currentCycle, cycleRows, growthTables, nextCycle, panelCycles, rangeOf, rowStatus } from './growth';
+import { commentCycles, currentCycle, cycleRows, growthTables, panelCycles, rangeOf, rowStatus } from './growth';
 
-// Made-up cycles, newest first as cluster-notebook gives them, the next one on top.
+// Made-up cycles, newest first as cluster-notebook gives them: the begun one on top, not stored yet (#803).
 function cycle(start: string, over: Partial<ReportCycle> = {}): ReportCycle {
   return {
     id: `made-up-cycle-${start}`, clusterId: 'made-up-cluster', placeId: 'made-up-place', start, end: `${start.slice(0, 8)}28`,
-    source: 'HERE', isNext: false, ended: true, finalByItselfOn: null, status: 'FINAL', figuresSource: 'COMPUTED',
+    source: 'HERE', begun: true, ended: true, finalByItselfOn: null, status: 'FINAL', figuresSource: 'COMPUTED',
     computedAt: null, finalizedAt: null, finalizedAutomatically: false, reopenedAt: null, reopenReason: null,
     figures: [{ key: 't1.book_1', kind: 'NUMBER', number: Number(start.slice(5, 7)), yes: null, text: null, srpNumber: null, srpYes: null, srpText: null, srpReadAt: null }],
-    comment: null, commentUpdatedAt: null, canRefresh: false, canFinalize: false, canReopen: false, canComment: false, canEditDates: false,
+    comment: null, commentUpdatedAt: null, canFinalize: false, canReopen: false, canComment: false, canEditDates: false,
     ...over,
   };
 }
 const CYCLES = [
-  cycle('2027-02-01', { id: null, isNext: true, status: 'NONE', figures: [], source: null }),
-  cycle('2026-11-01', { status: 'PRELIMINARY', ended: false, canRefresh: true, canComment: true, comment: 'Made-up draft' }),
+  cycle('2026-11-01', { id: null, source: null, status: 'PRELIMINARY', ended: false, canComment: true, comment: 'Made-up draft' }),
   cycle('2026-08-01', { status: 'PRELIMINARY', reopenedAt: '2026-12-02T10:00:00Z', canFinalize: true }),
   ...['2026-05-01', '2026-02-01', '2025-11-01', '2025-08-01', '2025-05-01', '2025-02-01', '2024-11-01', '2024-08-01']
     .map((s, i) => cycle(s, i >= 2 ? { source: 'SRP_IMPORT', figuresSource: 'SRP_IMPORT' } : { finalizedAutomatically: i === 1 })),
@@ -24,7 +23,7 @@ const CYCLES = [
 ];
 
 describe('the cycles shown', () => {
-  test('the last 4 with figures by default, oldest at the top; 8; or all. Never the next one, nor one with none', () => {
+  test('the last 4 with figures by default, oldest at the top; 8; or all. the current one whether stored or not; never one with none', () => {
     expect(rangeOf(undefined)).toBe('4');
     expect(rangeOf('8')).toBe('8');
     expect(rangeOf('nonsense')).toBe('4');
@@ -32,11 +31,15 @@ describe('the cycles shown', () => {
     expect(cycleRows(CYCLES, '8')).toHaveLength(8);
     expect(cycleRows(CYCLES, 'all').map(c => c.start)[0]).toBe('2024-08-01');
     expect(cycleRows(CYCLES, 'all')).toHaveLength(10);
+    expect(cycleRows(CYCLES, '4').at(-1)?.id).toBeNull();
   });
 
-  test('current and next', () => {
-    expect(currentCycle(CYCLES)?.start).toBe('2026-11-01');
-    expect(nextCycle(CYCLES)?.start).toBe('2027-02-01');
+  test('the current cycle: the newest begun, stored or not; never one not begun', () => {
+    expect(currentCycle(CYCLES)).toMatchObject({ start: '2026-11-01', id: null });
+    const notBegun = cycle('2027-02-01', { id: null, begun: false, ended: false, status: 'NONE', figures: [] });
+    expect(currentCycle([notBegun, ...CYCLES])?.start).toBe('2026-11-01');
+    expect(currentCycle([...CYCLES].reverse())?.start).toBe('2026-11-01');
+    expect(currentCycle([notBegun])).toBeNull();
     expect(currentCycle([])).toBeNull();
   });
 

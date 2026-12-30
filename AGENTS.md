@@ -76,6 +76,9 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
   buttons show; its refusals come back as codes (`growth.error` in the messages). The page shows ours only, a row per
   cycle, oldest at the top. The Excel is SRP's Cluster Growth Profile (sheets Latest Cycle and All Cycles, checked
   against the fixture) plus a Status column of ours; a locality's or a nucleus's takes its summary's place columns.
+  The current cycle is the newest that has begun, stored or not (cluster-notebook #803): its figures are worked out
+  afresh on each read until final, so there is no Refresh; a write on one not stored yet sends no id and its first day
+  (`cycleStart`), and cluster-notebook stores it.
   Made-up cycles live in memory (`resetMadeUpCycles` for tests), so the buttons work in dev.
 - Times are shown in the cluster's time zone (`lib/reports/timeZone.ts`, America/New_York, as tutor-tracker).
 - The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.

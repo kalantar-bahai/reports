@@ -6,19 +6,20 @@ import Card from '@/components/Card';
 import Page, { Hint } from '@/components/Page';
 import ProblemCard from '@/components/ProblemCard';
 import ReportFrame from '@/components/ReportFrame';
-import CyclePanel, { CycleComments, NextCycle } from '@/components/growth/CyclePanel';
+import CyclePanel, { CycleComments } from '@/components/growth/CyclePanel';
 import GrowthTable from '@/components/growth/GrowthTable';
 import { getGrowthProfile } from '@/lib/clusterNotebook';
 import { load } from '@/lib/problem';
 import { growthSpecFor, growthTitles } from '@/lib/reports/exports';
 import {
-  commentCycles, currentCycle, CYCLE_RANGES, cycleRows, growthTables, nextCycle, panelCycles, rangeOf,
+  commentCycles, currentCycle, CYCLE_RANGES, cycleRows, growthTables, panelCycles, rangeOf,
 } from '@/lib/reports/growth';
 import { requireSignedIn } from '@/lib/session';
 
 /**
  * A place's growth profile (#18): the current cycle and what may be done with it, then each SRP table with a row per
- * cycle (the last 4 by default, as SRP), then the cycle comments. Ours only: a cycle's figures are a frozen record.
+ * cycle (the last 4 by default, as SRP), then the cycle comments. Ours only: figures are worked out afresh until final
+ * (cluster-notebook #803), then a frozen record.
  */
 export default async function GrowthPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ cycles?: string | string[] }>;
@@ -38,7 +39,6 @@ export default async function GrowthPage({ params, searchParams }: {
   const all = cycleRows(cycles, 'all');
   const rows = cycleRows(cycles, range);
   const tables = growthTables(summary.keys, report.level, rows, growthTitles(growthSpecFor(report)));
-  const next = nextCycle(cycles);
   const base = `/places/${encodeURIComponent(id)}/growth`;
   const first = all[0] && format.dateTime(new Date(`${all[0].start}T00:00:00Z`), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const ranges = (
@@ -60,7 +60,6 @@ export default async function GrowthPage({ params, searchParams }: {
     <ReportFrame summary={summary} current="growth" hints={<Hint>{t('subtitle')}</Hint>} title={r('names.growth')} actions={download}>
       {currentCycle(cycles) === null && <Card><p className="p-4 text-[15px]">{t('noCycles')}</p></Card>}
       {panelCycles(cycles).map((c, i) => <CyclePanel key={c.id ?? c.start} cycle={c} heading={i === 0 ? 'current' : 'cycle'} />)}
-      {next && <NextCycle cycle={next} />}
       {ranges}
       {rows.length === 0 ? <Card><p className="p-4 text-[15px]">{t('noRows')}</p></Card>
         : tables.map(x => <Card key={x.table} title={x.title ?? tableNames('header')}><GrowthTable table={x} /></Card>)}

@@ -3,14 +3,14 @@
 import { useId, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  commentAction, editDatesAction, finalizeAction, refreshAction, reopenAction, type CycleResult,
+  commentAction, editDatesAction, finalizeAction, reopenAction, type CycleResult,
 } from '@/app/places/[id]/growth/actions';
 
 // The growth profile's buttons (#18). Each is shown only where cluster-notebook's flags allow it; cluster-notebook
 // still decides, and its refusal is said in words.
 
-/** What a cycle's controls act on. */
-export interface CycleTarget { cycleId: string | null; placeId: string; clusterId: string }
+/** What a cycle's controls act on; no cycleId: the begun cycle starting on `start`, not stored yet, which the first write stores. */
+export interface CycleTarget { cycleId: string | null; start: string; placeId: string; clusterId: string }
 
 const field = 'w-full rounded-[8px] border border-[#cbd5e0] px-3 py-2 text-[15px]';
 const button = (primary: boolean) => `${primary ? 'btn-primary' : 'btn-secondary'} min-h-11 px-4 text-[15px]`;
@@ -32,17 +32,15 @@ function ErrorLine({ error }: { error: string | null }) {
   return <p role="alert" className="text-[14px] font-semibold text-[#c53030]">{t.has(`error.${error}`) ? t(`error.${error}`) : t('error.failed')}</p>;
 }
 
-/** Refresh figures, or Refresh and finalize: one press, no form. */
-export function FiguresButton({ target, kind, primary = false }: { target: CycleTarget; kind: 'refresh' | 'finalize'; primary?: boolean }) {
+/** Refresh and finalize: one press, no form. The figures are worked out afresh on each read, so there's no Refresh. */
+export function FinalizeButton({ target }: { target: CycleTarget }) {
   const t = useTranslations('growth.buttons');
   const { pending, error, run } = useRun();
-  const { cycleId, placeId } = target;
-  if (!cycleId) return null;
-  const action = kind === 'refresh' ? refreshAction : finalizeAction;
+  const { cycleId, start, placeId } = target;
   return (
     <div className="flex flex-col gap-1">
-      <button type="button" className={button(primary)} disabled={pending} onClick={() => run(() => action(cycleId, placeId))}>
-        {pending ? t('working') : t(kind)}
+      <button type="button" className={button(true)} disabled={pending} onClick={() => run(() => finalizeAction(cycleId, placeId, start))}>
+        {pending ? t('working') : t('finalize')}
       </button>
       <ErrorLine error={error} />
     </div>
@@ -71,15 +69,14 @@ export function CommentForm({ target, comment }: { target: CycleTarget; comment:
   const t = useTranslations('growth');
   const { pending, error, run } = useRun();
   const id = useId();
-  const { cycleId, placeId } = target;
-  if (!cycleId) return null;
+  const { cycleId, start, placeId } = target;
   return (
     <Opens label={t(comment ? 'buttons.comment' : 'buttons.addComment')}>
       {close => (
         <form className="flex flex-col gap-2" onSubmit={e => {
           e.preventDefault();
           const text = String(new FormData(e.currentTarget).get('comment') ?? '');
-          run(() => commentAction(cycleId, placeId, text), close);
+          run(() => commentAction(cycleId, placeId, text, start), close);
         }}>
           <label htmlFor={id} className="text-[14px] font-semibold">{t('comment')}</label>
           <textarea id={id} name="comment" rows={3} maxLength={10_000} defaultValue={comment ?? ''} className={field} />

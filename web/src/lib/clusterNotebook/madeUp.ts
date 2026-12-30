@@ -97,7 +97,8 @@ function report(place: MadeUpPlace): ReportFigures {
 // "Today" is fixed so the screens don't change from day to day. Kept in memory, so the buttons work in dev.
 export const MADE_UP_TODAY = '2026-12-28';
 
-interface MadeUpCycle { id: string; start: string; end: string; source: 'SRP_IMPORT' | 'HERE' }
+/** A cycle of the made-up cluster; no id while it isn't stored (the begun one, before its first write). */
+interface MadeUpCycle { id: string | null; start: string; end: string; source: 'SRP_IMPORT' | 'HERE' | null }
 const day = (d: Date) => d.toISOString().slice(0, 10);
 /** Three months from the 1st of a month, to a month end. */
 function cycleFrom(year: number, month: number): { start: string; end: string } {
@@ -105,44 +106,42 @@ function cycleFrom(year: number, month: number): { start: string; end: string } 
 }
 const addDays = (date: string, n: number) => day(new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000));
 
-/** Quarters from November 2023 to the current one, November 2026 to January 2027. */
+/** The stored quarters, November 2023 to October 2026. The current one, November 2026 to January 2027, isn't stored. */
 function madeUpCycles(): MadeUpCycle[] {
-  return Array.from({ length: 13 }, (_, i) => {
+  return Array.from({ length: 12 }, (_, i) => {
     const { start, end } = cycleFrom(2023 + Math.floor((10 + i * 3) / 12), ((10 + i * 3) % 12) + 1);
     return { id: `made-up-cycle-${start}`, start, end, source: i < 9 ? 'SRP_IMPORT' : 'HERE' };
   });
 }
 let cycles = madeUpCycles();
 
-/** The cycle after the last one stored, as cluster-notebook proposes it: from the day after, for three months. */
-function nextCycle(): { start: string; end: string } {
+/** The cycle after the last one stored, by default dates: from the day after, for three months. */
+function pending(): MadeUpCycle {
   const after = addDays(cycles[cycles.length - 1].end, 1);
-  return cycleFrom(Number(after.slice(0, 4)), Number(after.slice(5, 7)));
+  return { id: null, ...cycleFrom(Number(after.slice(0, 4)), Number(after.slice(5, 7))), source: null };
 }
+const begun = (c: MadeUpCycle) => c.start <= MADE_UP_TODAY;
 
 type CycleState = Pick<ReportCycle, 'status' | 'figuresSource' | 'computedAt' | 'finalizedAt' | 'finalizedAutomatically'
-  | 'reopenedAt' | 'reopenReason' | 'comment' | 'commentUpdatedAt'> & { refreshes: number };
+  | 'reopenedAt' | 'reopenReason' | 'comment' | 'commentUpdatedAt'>;
+/** By the cycle's first day and the place, so a cycle keeps its state once stored. */
 const states = new Map<string, CycleState>();
 
 /** A cycle's state at a place when the dev server starts. */
 function firstState(c: MadeUpCycle, place: MadeUpPlace): CycleState {
   const none: CycleState = { status: 'NONE', figuresSource: null, computedAt: null, finalizedAt: null, finalizedAutomatically: false,
-    reopenedAt: null, reopenReason: null, comment: null, commentUpdatedAt: null, refreshes: 0 };
+    reopenedAt: null, reopenReason: null, comment: null, commentUpdatedAt: null };
   const at = (date: string) => `${date}T19:05:00Z`;
   const final = (date: string, auto: boolean): CycleState =>
     ({ ...none, status: 'FINAL', figuresSource: 'COMPUTED', computedAt: at(date), finalizedAt: at(date), finalizedAutomatically: auto });
-  const index = cycles.findIndex(x => x.id === c.id);
   // SRP's cycles are imported for the cluster only, never worked out below it.
   if (c.source === 'SRP_IMPORT') {
     return place.level === 'CLUSTER' ? { ...none, status: 'FINAL', figuresSource: 'SRP_IMPORT', finalizedAt: at('2026-12-20') } : none;
   }
-  if (c.end >= MADE_UP_TODAY) {
-    if (place.id === 'made-up-hamlet') return none;
-    return { ...none, status: 'PRELIMINARY', figuresSource: 'COMPUTED', computedAt: at('2026-12-27'),
-      comment: place.level === 'CLUSTER' ? 'Made-up comment in progress: more home visits planned.' : null,
-      commentUpdatedAt: place.level === 'CLUSTER' ? at('2026-12-27') : null };
-  }
-  const last = index === cycles.length - 2;
+  // Begun and not final: worked out afresh on each read (cluster-notebook #803).
+  if (c.end >= MADE_UP_TODAY) return { ...none, status: 'PRELIMINARY', figuresSource: 'COMPUTED' };
+  const index = cycles.findIndex(x => x.start === c.start);
+  const last = index === cycles.length - 1;
   // A nucleus's last cycle was reopened, and is preliminary until finalized again.
   if (last && place.level === 'NUCLEUS') {
     return { ...final(addDays(c.end, 4), false), status: 'PRELIMINARY', reopenedAt: at('2026-12-02'),
@@ -154,51 +153,63 @@ function firstState(c: MadeUpCycle, place: MadeUpPlace): CycleState {
 }
 
 function stateOf(c: MadeUpCycle, place: MadeUpPlace): CycleState {
-  const id = `${c.id}|${place.id}`;
-  if (!states.has(id)) states.set(id, firstState(c, place));
-  return states.get(id)!;
+  const key = `${c.start}|${place.id}`;
+  if (!states.has(key)) states.set(key, firstState(c, place));
+  return states.get(key)!;
 }
+const now = () => new Date().toISOString();
 
 function cycleOf(c: MadeUpCycle, place: MadeUpPlace): ReportCycle {
-  const { refreshes, ...state } = stateOf(c, place);
+  const state = stateOf(c, place);
   const ended = c.end < MADE_UP_TODAY;
   const final = state.status === 'FINAL';
-  const imported = state.figuresSource === 'SRP_IMPORT';
+  // Worked out afresh on each read until final; SRP's imported figures, reopened, are never worked out here.
+  const live = state.status === 'PRELIMINARY' && state.figuresSource === 'COMPUTED';
   // Ours only: a cycle's figures carry no SRP side, but for the texts only SRP holds.
   // The cluster's milestone over time: 1 until 2025, then 2, then 3 from the current cycle.
-  const milestone = c.start < '2025-01-01' ? 'Milestone 1' : c.end < MADE_UP_TODAY ? 'Milestone 2' : 'Milestone 3';
-  const cycleFigures = state.status === 'NONE' ? [] : figures(place, `:${c.start}:${refreshes}`).map(f =>
+  const milestone = c.start < '2025-01-01' ? 'Milestone 1' : ended ? 'Milestone 2' : 'Milestone 3';
+  const cycleFigures = state.status === 'NONE' ? [] : figures(place, `:${c.start}`).map(f =>
     f.kind === 'TEXT' && SRP_TEXTS[f.key] ? f
       : { ...f, text: f.key === 'h.milestone' && f.text ? milestone : f.text, srpNumber: null, srpYes: null, srpText: null, srpReadAt: null });
   return {
-    id: c.id, clusterId: PLACES[0].id, placeId: place.id, start: c.start, end: c.end, source: c.source, isNext: false, ended,
-    finalByItselfOn: c.source === 'HERE' ? addDays(c.end, 10) : null, ...state, figures: cycleFigures,
-    canRefresh: !final && !imported, canFinalize: ended && !final, canReopen: final, canComment: !final, canEditDates: !ended,
+    id: c.id, clusterId: PLACES[0].id, placeId: place.id, start: c.start, end: c.end, source: c.source, begun: begun(c), ended,
+    finalByItselfOn: c.source === 'SRP_IMPORT' ? null : addDays(c.end, 10), ...state, computedAt: live ? now() : state.computedAt,
+    figures: cycleFigures, canFinalize: ended && !final, canReopen: final, canComment: !final, canEditDates: !ended,
   };
 }
 
-function next(place: MadeUpPlace): ReportCycle {
-  return {
-    id: null, clusterId: PLACES[0].id, placeId: place.id, ...nextCycle(), source: null, isNext: true, ended: false, finalByItselfOn: null,
-    status: 'NONE', figuresSource: null, computedAt: null, finalizedAt: null, finalizedAutomatically: false, reopenedAt: null,
-    reopenReason: null, figures: [], comment: null, commentUpdatedAt: null,
-    canRefresh: false, canFinalize: false, canReopen: false, canComment: false, canEditDates: true,
-  };
+/** The cycles cluster-notebook lists, newest first: the begun one first, stored or not. None that hasn't begun. */
+function listed(): MadeUpCycle[] {
+  const next = pending();
+  return [...(begun(next) ? [next] : []), ...[...cycles].reverse()];
 }
 
 /** cluster-notebook's refusal, as its API gives it. */
 const refused = (code: string) => new ClusterNotebookCodedError(`made-up: ${code}`, code, code);
 
-/** Changes a place's state for a cycle, as cluster-notebook's mutations do, and answers the cycle as it is then. */
-function change(cycleId: string, placeId: string, update: (state: CycleState, cycle: ReportCycle) => Partial<CycleState>): ReportCycle {
-  const c = cycles.find(x => x.id === cycleId);
+/** Stores a cycle not stored yet, as cluster-notebook does on its first write. */
+function store(c: MadeUpCycle): MadeUpCycle {
+  if (c.id) return c;
+  const stored: MadeUpCycle = { ...c, id: `made-up-cycle-${c.start}`, source: 'HERE' };
+  cycles = [...cycles, stored];
+  return stored;
+}
+
+/**
+ * Changes a place's state for a cycle, as cluster-notebook's mutations do, and answers the cycle as it is then. No
+ * cycleId: the begun cycle starting on cycleStart, not stored yet, stored if the change is allowed.
+ */
+function change(cycleId: string | null, placeId: string, update: (state: CycleState, cycle: ReportCycle) => Partial<CycleState>,
+  cycleStart?: string): ReportCycle {
+  const c = cycleId === null ? listed().find(x => x.id === null && x.start === cycleStart) : cycles.find(x => x.id === cycleId);
   const place = byId(placeId);
   if (!c || !place) throw refused('NOT_FOUND');
   const state = stateOf(c, place);
-  states.set(`${c.id}|${place.id}`, { ...state, ...update(state, cycleOf(c, place)) });
-  return cycleOf(c, place);
+  const changed = { ...state, ...update(state, cycleOf(c, place)) };
+  const stored = store(c);
+  states.set(`${stored.start}|${place.id}`, changed);
+  return cycleOf(stored, place);
 }
-const now = () => new Date().toISOString();
 
 /** Back to how the dev server starts, for tests. */
 export function resetMadeUpCycles() {
@@ -206,48 +217,39 @@ export function resetMadeUpCycles() {
   states.clear();
 }
 
-const cycleActions: Pick<ReportsData, 'refreshCycleFigures' | 'finalizeCycleFigures' | 'reopenCycleFigures' | 'setCycleComment' | 'editCycleDates'> = {
-  refreshCycleFigures: async (cycleId, placeId) => change(cycleId, placeId, (state, cycle) => {
-    if (cycle.status === 'FINAL') throw refused('CYCLE_FINAL');
-    if (cycle.figuresSource === 'SRP_IMPORT') throw refused('IMPORTED');
-    return { status: 'PRELIMINARY', figuresSource: 'COMPUTED', computedAt: now(), refreshes: state.refreshes + 1 };
-  }),
-  finalizeCycleFigures: async (cycleId, placeId) => change(cycleId, placeId, (state, cycle) => {
+const cycleActions: Pick<ReportsData, 'finalizeCycleFigures' | 'reopenCycleFigures' | 'setCycleComment' | 'editCycleDates'> = {
+  finalizeCycleFigures: async (cycleId, placeId, cycleStart) => change(cycleId, placeId, (_, cycle) => {
     if (cycle.status === 'FINAL') throw refused('CYCLE_FINAL');
     if (!cycle.ended) throw refused('CYCLE_NOT_ENDED');
     // SRP's figures, reopened, are made final again as they are.
     if (cycle.figuresSource === 'SRP_IMPORT') return { status: 'FINAL', finalizedAt: now(), finalizedAutomatically: false };
-    return { status: 'FINAL', figuresSource: 'COMPUTED', computedAt: now(), finalizedAt: now(), finalizedAutomatically: false,
-      refreshes: state.refreshes + 1 };
-  }),
+    return { status: 'FINAL', figuresSource: 'COMPUTED', computedAt: now(), finalizedAt: now(), finalizedAutomatically: false };
+  }, cycleStart),
   reopenCycleFigures: async (cycleId, placeId, reason) => change(cycleId, placeId, (_, cycle) => {
     if (cycle.status !== 'FINAL') throw refused('NOT_FINAL');
     if (!reason.trim()) throw refused('BAD_INPUT');
     return { status: 'PRELIMINARY', reopenedAt: now(), reopenReason: reason.trim() };
   }),
-  setCycleComment: async (cycleId, placeId, text) => change(cycleId, placeId, (_, cycle) => {
+  setCycleComment: async (cycleId, placeId, text, cycleStart) => change(cycleId, placeId, (_, cycle) => {
     if (cycle.status === 'FINAL') throw refused('CYCLE_FINAL');
     return { comment: text?.trim() ? text : null, commentUpdatedAt: now() };
-  }),
+  }, cycleStart),
   editCycleDates: async (clusterId, start, end, cycleId) => {
     const place = byId(clusterId);
     if (!place || place.level !== 'CLUSTER') throw refused('NOT_FOUND');
     if (!(start < end) || end < MADE_UP_TODAY) throw refused('BAD_DATES');
-    if (cycleId === null) {
-      // The next cycle, stored once its dates are set.
-      if (start <= cycles[cycles.length - 1].end) throw refused('OVERLAP');
-      cycles = [...cycles, { id: `made-up-cycle-${start}`, start, end, source: 'HERE' }];
-      return cycleOf(cycles[cycles.length - 1], place);
-    }
-    const i = cycles.findIndex(c => c.id === cycleId);
-    if (i < 0) throw refused('NOT_FOUND');
-    const c = cycles[i];
+    // No cycleId: the one after the last stored, begun or not, stored with these dates.
+    const c = cycleId === null ? pending() : cycles.find(x => x.id === cycleId);
+    if (!c) throw refused('NOT_FOUND');
     if (c.end < MADE_UP_TODAY) throw refused('CYCLE_ENDED');
     // One that has begun keeps its first day.
-    if (c.start <= MADE_UP_TODAY && start !== c.start) throw refused('BAD_DATES');
-    if (i > 0 && start <= cycles[i - 1].end) throw refused('OVERLAP');
-    cycles = cycles.map(x => (x.id === cycleId ? { ...x, start, end } : x));
-    return cycleOf(cycles[i], place);
+    if (begun(c) && start !== c.start) throw refused('BAD_DATES');
+    const before = cycles.filter(x => x.start < c.start).at(-1);
+    if (before && start <= before.end) throw refused('OVERLAP');
+    const stored = store(c);
+    // Only a cycle not begun, which has no state yet, may change its first day.
+    cycles = cycles.map(x => (x.id === stored.id ? { ...x, start, end } : x));
+    return cycleOf(cycles.find(x => x.id === stored.id)!, place);
   },
 };
 
@@ -262,11 +264,11 @@ export const madeUp: ReportsData = {
     const cluster = byId(clusterId);
     return cluster?.level === 'CLUSTER' ? [cluster, ...below(cluster)].map(report) : [];
   },
-  // Newest first, the next cycle at the top, as cluster-notebook gives them.
+  // Newest first, the begun cycle at the top whether stored or not, as cluster-notebook gives them (#803).
   getGrowthProfile: async (placeId) => {
     const place = byId(placeId);
     if (!place) return null;
-    return { summary: { keys: MADE_UP_KEYS, report: report(place) }, cycles: [next(place), ...[...cycles].reverse().map(c => cycleOf(c, place))] };
+    return { summary: { keys: MADE_UP_KEYS, report: report(place) }, cycles: listed().map(c => cycleOf(c, place)) };
   },
   ...cycleActions,
 };
