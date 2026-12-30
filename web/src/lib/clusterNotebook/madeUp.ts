@@ -106,21 +106,32 @@ function cycleFrom(year: number, month: number): { start: string; end: string } 
 }
 const addDays = (date: string, n: number) => day(new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000));
 
-/** The stored quarters, November 2023 to October 2026. The current one, November 2026 to January 2027, isn't stored. */
-function madeUpCycles(): MadeUpCycle[] {
-  return Array.from({ length: 12 }, (_, i) => {
+/**
+ * The stored quarters: by default November 2023 to October 2026, so that the current one, November 2026 to January
+ * 2027, isn't stored. Fewer for a test of several begun cycles not stored yet.
+ */
+function madeUpCycles(stored = 12): MadeUpCycle[] {
+  return Array.from({ length: stored }, (_, i) => {
     const { start, end } = cycleFrom(2023 + Math.floor((10 + i * 3) / 12), ((10 + i * 3) % 12) + 1);
     return { id: `made-up-cycle-${start}`, start, end, source: i < 9 ? 'SRP_IMPORT' : 'HERE' };
   });
 }
 let cycles = madeUpCycles();
 
-/** The cycle after the last one stored, by default dates: from the day after, for three months. */
-function pending(): MadeUpCycle {
-  const after = addDays(cycles[cycles.length - 1].end, 1);
-  return { id: null, ...cycleFrom(Number(after.slice(0, 4)), Number(after.slice(5, 7))), source: null };
+/** The cycle after this one, by default dates: from the day after, for three months. */
+function after(c: { end: string }): MadeUpCycle {
+  const next = addDays(c.end, 1);
+  return { id: null, ...cycleFrom(Number(next.slice(0, 4)), Number(next.slice(5, 7))), source: null };
 }
+/** The cycle after the last one stored, begun or not. */
+const pending = () => after(cycles[cycles.length - 1]);
 const begun = (c: MadeUpCycle) => c.start <= MADE_UP_TODAY;
+/** The begun cycles not stored yet, oldest first: usually only the current one. */
+function unstored(): MadeUpCycle[] {
+  const found: MadeUpCycle[] = [];
+  for (let c = pending(); begun(c); c = after(c)) found.push(c);
+  return found;
+}
 
 type CycleState = Pick<ReportCycle, 'status' | 'figuresSource' | 'computedAt' | 'finalizedAt' | 'finalizedAutomatically'
   | 'reopenedAt' | 'reopenReason' | 'comment' | 'commentUpdatedAt'>;
@@ -139,7 +150,7 @@ function firstState(c: MadeUpCycle, place: MadeUpPlace): CycleState {
     return place.level === 'CLUSTER' ? { ...none, status: 'FINAL', figuresSource: 'SRP_IMPORT', finalizedAt: at('2026-12-20') } : none;
   }
   // Begun and not final: worked out afresh on each read (cluster-notebook #803).
-  if (c.end >= MADE_UP_TODAY) return { ...none, status: 'PRELIMINARY', figuresSource: 'COMPUTED' };
+  if (c.id === null || c.end >= MADE_UP_TODAY) return { ...none, status: 'PRELIMINARY', figuresSource: 'COMPUTED' };
   const index = cycles.findIndex(x => x.start === c.start);
   const last = index === cycles.length - 1;
   // A nucleus's last cycle was reopened, and is preliminary until finalized again.
@@ -178,21 +189,18 @@ function cycleOf(c: MadeUpCycle, place: MadeUpPlace): ReportCycle {
   };
 }
 
-/** The cycles cluster-notebook lists, newest first: the begun one first, stored or not. None that hasn't begun. */
-function listed(): MadeUpCycle[] {
-  const next = pending();
-  return [...(begun(next) ? [next] : []), ...[...cycles].reverse()];
-}
+/** The cycles cluster-notebook lists, newest first, stored or not. None that hasn't begun. */
+const listed = (): MadeUpCycle[] => [...cycles, ...unstored()].reverse();
 
 /** cluster-notebook's refusal, as its API gives it. */
 const refused = (code: string) => new ClusterNotebookCodedError(`made-up: ${code}`, code, code);
 
-/** Stores a cycle not stored yet, as cluster-notebook does on its first write. */
+/** Stores a cycle not stored yet, and any begun before it, as cluster-notebook does on its first write. */
 function store(c: MadeUpCycle): MadeUpCycle {
   if (c.id) return c;
-  const stored: MadeUpCycle = { ...c, id: `made-up-cycle-${c.start}`, source: 'HERE' };
-  cycles = [...cycles, stored];
-  return stored;
+  const asStored = (x: MadeUpCycle): MadeUpCycle => ({ ...x, id: `made-up-cycle-${x.start}`, source: 'HERE' });
+  cycles = [...cycles, ...unstored().filter(x => x.start < c.start).map(asStored), asStored(c)];
+  return cycles[cycles.length - 1];
 }
 
 /**
@@ -212,8 +220,8 @@ function change(cycleId: string | null, placeId: string, update: (state: CycleSt
 }
 
 /** Back to how the dev server starts, for tests. */
-export function resetMadeUpCycles() {
-  cycles = madeUpCycles();
+export function resetMadeUpCycles(stored?: number) {
+  cycles = madeUpCycles(stored);
   states.clear();
 }
 
@@ -234,12 +242,14 @@ const cycleActions: Pick<ReportsData, 'finalizeCycleFigures' | 'reopenCycleFigur
     if (cycle.status === 'FINAL') throw refused('CYCLE_FINAL');
     return { comment: text?.trim() ? text : null, commentUpdatedAt: now() };
   }, cycleStart),
-  editCycleDates: async (clusterId, start, end, cycleId) => {
+  editCycleDates: async (clusterId, start, end, cycleId, cycleStart) => {
     const place = byId(clusterId);
     if (!place || place.level !== 'CLUSTER') throw refused('NOT_FOUND');
     if (!(start < end) || end < MADE_UP_TODAY) throw refused('BAD_DATES');
-    // No cycleId: the one after the last stored, begun or not, stored with these dates.
-    const c = cycleId === null ? pending() : cycles.find(x => x.id === cycleId);
+    // No cycleId: the begun one not stored yet that starts on cycleStart; with no cycleStart, the one after the last
+    // stored, begun or not. Stored with these dates.
+    const c = cycleId !== null ? cycles.find(x => x.id === cycleId)
+      : cycleStart !== null ? listed().find(x => x.id === null && x.start === cycleStart) : pending();
     if (!c) throw refused('NOT_FOUND');
     if (c.end < MADE_UP_TODAY) throw refused('CYCLE_ENDED');
     // One that has begun keeps its first day.

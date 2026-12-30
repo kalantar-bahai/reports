@@ -58,8 +58,9 @@ export async function commentAction(cycleId: string | null, placeId: string, com
     () => setCycleComment(cycleId, placeId, comment.trim() === '' ? null : comment, cycleStart));
 }
 
-/** Changes a cycle's dates; no cycleId: the begun cycle not stored yet (or a cluster's first), stored with these. */
-export async function editDatesAction(clusterId: string, placeId: string, cycleId: string | null, start: string, end: string): Promise<CycleResult> {
-  return act('editCycleDates', placeId, id(clusterId) && id(placeId) && cycle(cycleId) && date(start) && date(end),
-    () => editCycleDates(clusterId, start, end, cycleId));
+/** Changes a cycle's dates; no cycleId: the begun cycle starting on cycleStart, not stored yet, stored with these. */
+export async function editDatesAction(clusterId: string, placeId: string, cycleId: string | null, cycleStart: string,
+  start: string, end: string): Promise<CycleResult> {
+  return act('editCycleDates', placeId, id(clusterId) && id(placeId) && cycle(cycleId) && date(cycleStart) && date(start) && date(end),
+    () => editCycleDates(clusterId, start, end, cycleId, cycleStart));
 }

@@ -43,8 +43,9 @@ const REOPEN = gql('ReopenCycleFigures', `mutation ReopenCycleFigures($cycleId: 
 const COMMENT = gql('SetCycleComment', `mutation SetCycleComment($cycleId: String, $placeId: String!, $text: String, $cycleStart: Date) {
   setCycleComment(cycleId: $cycleId, placeId: $placeId, text: $text, cycleStart: $cycleStart) { ${CYCLE} }
 }`);
-const EDIT_DATES = gql('EditCycleDates', `mutation EditCycleDates($clusterId: String!, $start: Date!, $end: Date!, $cycleId: String) {
-  editCycleDates(clusterId: $clusterId, start: $start, end: $end, cycleId: $cycleId) { ${CYCLE} }
+const EDIT_DATES = gql('EditCycleDates', `mutation EditCycleDates($clusterId: String!, $start: Date!, $end: Date!, $cycleId: String,
+  $cycleStart: Date) {
+  editCycleDates(clusterId: $clusterId, start: $start, end: $end, cycleId: $cycleId, cycleStart: $cycleStart) { ${CYCLE} }
 }`);
 
 const OPENABLE_PLACES = gql('OpenablePlaces', 'query OpenablePlaces { openablePlaces { id name type } }');
@@ -76,6 +77,7 @@ export const api: ReportsData = {
   setCycleComment: async (cycleId, placeId, text, cycleStart) =>
     (await request<{ setCycleComment: ReportCycle }>(COMMENT, { cycleId, placeId, text, cycleStart: cycleId ? null : cycleStart }))
       .setCycleComment,
-  editCycleDates: async (clusterId, start, end, cycleId) =>
-    (await request<{ editCycleDates: ReportCycle }>(EDIT_DATES, { clusterId, start, end, cycleId })).editCycleDates,
+  editCycleDates: async (clusterId, start, end, cycleId, cycleStart) =>
+    (await request<{ editCycleDates: ReportCycle }>(EDIT_DATES, { clusterId, start, end, cycleId, cycleStart: cycleId ? null : cycleStart }))
+      .editCycleDates,
 };
