@@ -51,7 +51,10 @@ async function timedClerk(request: NextRequest, event: NextFetchEvent) {
   } else if (ms >= SLOW_MS) {
     console.warn(`clerkMiddleware slow: ${path} ${ms} ms`);
   }
-  return response;
+  // Clerk's part of every answer, for the browser's network panel (#30).
+  const answer = response ?? NextResponse.next();
+  answer.headers.append('Server-Timing', `clerk;dur=${ms}`);
+  return answer;
 }
 
 export default madeUpData() ? () => NextResponse.next() : timedClerk;

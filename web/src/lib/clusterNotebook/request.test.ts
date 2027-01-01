@@ -4,7 +4,10 @@ vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(async () => ({ getToken: vi.fn(async () => 'test-token') })),
 }));
 
+vi.mock('../timing', () => ({ recordCall: vi.fn() }));
+
 import { auth } from '@clerk/nextjs/server';
+import { recordCall } from '../timing';
 import { ClusterNotebookCodedError, ClusterNotebookForbiddenError, ClusterNotebookTimeoutError, request, SLOW_MS, TIME_LIMIT_MS } from './request';
 import { problemOf } from '../problem';
 
@@ -20,6 +23,19 @@ beforeEach(() => {
 });
 
 describe('request', () => {
+  test("records each call for the page's timing line (#30): its operation and ms, never its variables", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ data: { me: null } }));
+    await request('query GetMe { me { id } }', { placeId: 'made-up-secret' });
+    mockFetch.mockResolvedValueOnce(jsonResponse({ errors: [{ message: 'no' }] }));
+    await expect(request('query GetMe { me { id } }')).rejects.toThrow();
+    mockFetch.mockRejectedValueOnce(new Error('down'));
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    await expect(request('query GetMe { me { id } }')).rejects.toThrow('down');
+    const calls = vi.mocked(recordCall).mock.calls.map(([c]) => c);
+    expect(calls.map(c => [c.operation, c.ok])).toEqual([['GetMe', true], ['GetMe', false], ['GetMe', false]]);
+    expect(JSON.stringify(calls)).not.toContain('made-up-secret');
+  });
+
   test('forwards the Clerk session token as a Bearer Authorization header', async () => {
     mockFetch.mockResolvedValue(jsonResponse({ data: { me: null } }));
     await request('query GetMe { me { id } }');
