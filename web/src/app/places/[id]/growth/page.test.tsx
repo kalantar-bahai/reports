@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('next-intl/server', async () => (await import('@/test/intl')).intlServer);
-vi.mock('next/server', () => ({ connection: async () => {} }));
+vi.mock('next/server', () => ({ connection: async () => {}, after: (run: () => void) => run() }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('next/navigation', () => ({ redirect: () => { throw new Error('redirect'); }, useRouter: () => ({ push: () => {} }) }));
 
@@ -19,6 +19,15 @@ const render = async (id: string, cycles?: string) =>
 const rowsOf = (html: string) => [...new Set([...html.matchAll(/data-cycle="([^"]+)"/g)].map(m => m[1]))];
 
 describe('a growth profile with made-up data', () => {
+  test("logs where its time went (#30): counts and ms only, never the place", async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    await render('made-up-cluster');
+    expect(info).toHaveBeenCalledTimes(1);
+    const line = info.mock.calls[0][0] as string;
+    expect(line).toMatch(/^timing growth: total=\d+ms auth=\d+ms data=\d+ms render=-?\d+ms cycles=13 live=1 final=\d+ imported=\d+ up=\d+ms$/);
+    expect(line).not.toContain('made-up');
+  });
+
   test('a cluster: the current cycle, not stored yet, with its figures and buttons; the last 4 cycles oldest first, each table', async () => {
     const html = await render('made-up-cluster');
     expect(html).toContain('Current cycle · Nov 1, 2026 – Jan 31, 2027');

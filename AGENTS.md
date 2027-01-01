@@ -80,6 +80,9 @@ codes; don't pipe them through `grep`. The personal data check's tests: `pipx ru
   afresh on each read until final, so there is no Refresh; a write on one not stored yet sends no id and its first day
   (`cycleStart`), and cluster-notebook stores it.
   Made-up cycles live in memory (`resetMadeUpCycles` for tests), so the buttons work in dev.
+- Timing (#30): the growth page logs one line once it is sent, `timing growth: total=… auth=… data=… render=…
+  cn.GrowthProfile=…(token=…) cycles=… live=… final=… imported=… up=…` (`lib/timing.ts`), and every answer carries
+  `Server-Timing: clerk;dur=…`. Fixed labels, counts and ms only: never an id, a name, a path or a variable.
 - Times are shown in the cluster's time zone (`lib/reports/timeZone.ts`, America/New_York, as tutor-tracker).
 - The page's words: "Attendance (total)" and "Friends of the faith" (owner); the Excel files keep SRP's own headers.
 - Activity screens and the place picker come from activity-ui (`@kalantar-bahai/activity-ui`, pinned to the tag

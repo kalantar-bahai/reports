@@ -15,6 +15,7 @@ import {
   commentCycles, currentCycle, CYCLE_RANGES, cycleRows, growthTables, panelCycles, rangeOf,
 } from '@/lib/reports/growth';
 import { requireSignedIn } from '@/lib/session';
+import { cycleCounts, pageTimer } from '@/lib/timing';
 
 /**
  * A place's growth profile (#18): the current cycle and what may be done with it, then each SRP table with a row per
@@ -25,12 +26,16 @@ export default async function GrowthPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ cycles?: string | string[] }>;
 }) {
   await connection();
+  const timer = pageTimer('growth');
   await requireSignedIn();
+  timer.signedIn();
   const { id } = await params;
   const range = rangeOf((await searchParams).cycles);
   const [t, r, place, tableNames, app, format] = [await getTranslations('growth'), await getTranslations('reports'), await getTranslations('place'),
     await getTranslations('tables'), await getTranslations('app'), await getFormatter()];
   const profile = await load('getGrowthProfile', () => getGrowthProfile(id));
+  timer.loaded();
+  timer.logWhenSent(cycleCounts(profile.data?.cycles ?? [])); // where its time went (#30), in counts and ms only
   if (profile.problem || !profile.data) {
     return <><AppHeader title={app('name')} back="/" /><Page><ProblemCard problem={profile.problem ?? 'notFound'} /></Page></>;
   }

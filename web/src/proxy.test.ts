@@ -44,3 +44,9 @@ test('signed out without a session cookie: nothing to log', async () => {
   await proxy(new NextRequest('https://reports.example.com/'), event().event);
   expect(warn).not.toHaveBeenCalled();
 });
+
+test("every answer carries Clerk's time as Server-Timing (#30)", async () => {
+  verdictHeaders.current = { 'x-clerk-auth-status': 'signed-in' };
+  const response = await proxy(withSession(), event().event);
+  expect(response?.headers.get('Server-Timing')).toMatch(/^clerk;dur=\d+$/);
+});

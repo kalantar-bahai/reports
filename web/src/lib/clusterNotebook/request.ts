@@ -1,6 +1,7 @@
 import 'server-only';
 import { auth } from '@clerk/nextjs/server';
 import { madeUpData } from '../madeUpSwitch';
+import { recordCall } from '../timing';
 
 // Server-only client for cluster-notebook's GraphQL API, adapted from nucleus-assistant's.
 // The browser never calls cluster-notebook: pages and route handlers call the typed functions in this folder.
@@ -76,6 +77,7 @@ export async function request<T>(query: string, variables: Record<string, unknow
     }
     json = (await res.json()) as GraphQLResponse<T>;
   } catch (error) {
+    recordCall({ operation, ms: elapsed(), tokenMs, ok: false });
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
       console.error(`cluster-notebook ${operation} timed out after ${elapsed()} ms (session token ${tokenMs} ms)`);
       throw new ClusterNotebookTimeoutError(`cluster-notebook ${operation} timed out after ${elapsed()} ms`);
@@ -83,6 +85,7 @@ export async function request<T>(query: string, variables: Record<string, unknow
     console.error(`cluster-notebook ${operation} failed after ${elapsed()} ms`);
     throw error;
   }
+  recordCall({ operation, ms: elapsed(), tokenMs, ok: !json.errors?.length });
   if (elapsed() >= SLOW_MS) {
     console.warn(`cluster-notebook ${operation} slow: ${elapsed()} ms (session token ${tokenMs} ms)`);
   }
