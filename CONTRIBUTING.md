@@ -24,7 +24,8 @@ The tests of the personal data check: `pipx run pytest -q tests/test_check_pii.p
   commit messages. They do not catch names or addresses, so read your diff. Never bypass the hooks.
   For a false positive, mark the line `pii-allow`.
 - The hooks and CI also lint `web/` with eslint. CI (`.github/workflows/web.yml`) runs lint, typecheck,
-  tests and build on every pull request.
+  tests and build on every pull request, and the phone tests (job `phone`: Playwright, WebKit on an iPhone,
+  the browser cached by Playwright's version). Locally: `npx playwright install webkit` once, then `npm run e2e`.
 - No user-visible text in code: add it to `web/messages/en.json` and use next-intl.
 - cluster-notebook is called only from the server, through `web/src/lib/clusterNotebook/`. Register
   each GraphQL document with `gql()` so the schema test checks it. Report figures come from
