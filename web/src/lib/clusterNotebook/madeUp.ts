@@ -263,6 +263,12 @@ const cycleActions: Pick<ReportsData, 'finalizeCycleFigures' | 'reopenCycleFigur
   },
 };
 
+/** MADE_UP_SLOW_MS delays the made-up growth profile, as a slow cluster-notebook would (#29, the phone test). */
+const slowGrowth = () => {
+  const ms = Number(process.env.MADE_UP_SLOW_MS) || 0;
+  return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
+};
+
 export const madeUp: ReportsData = {
   getMe: async () => ME,
   getReportSummary: async (placeId) => {
@@ -276,6 +282,7 @@ export const madeUp: ReportsData = {
   },
   // Newest first, the begun cycle at the top whether stored or not, as cluster-notebook gives them (#803).
   getGrowthProfile: async (placeId) => {
+    await slowGrowth();
     const place = byId(placeId);
     if (!place) return null;
     return { summary: { keys: MADE_UP_KEYS, report: report(place) }, cycles: listed().map(c => cycleOf(c, place)) };

@@ -32,7 +32,8 @@ web/                            the app: Next.js App Router, React, TypeScript, 
                                 cluster and every place in it, a sheet per layout), places/[id]/growth (the growth
                                 profile: the current cycle and its buttons, server actions in actions.ts; each table a
                                 row per cycle), places/[id]/growth/download.xlsx (SRP's Cluster Growth Profile layout),
-                                sign-in, signout, api/health
+                                sign-in, signout, api/health; places/[id]/loading.tsx answers a tap at once (#29)
+  e2e/                          phone tests (Playwright, *.e2e.ts; playwright.config.ts)
   src/proxy.ts                  Clerk on every request (off only in made-up mode)
   src/components/growth/        the growth profile: GrowthTable (a table over the cycles), CyclePanel (a cycle's status and
                                 buttons, the next cycle, the comments), CycleControls (the buttons, client side)
@@ -50,7 +51,7 @@ web/                            the app: Next.js App Router, React, TypeScript, 
   src/lib/madeUpSwitch.ts       the one switch for made-up data and the sign-in bypass (development only)
 bin/check_pii.py                personal data check (pre-commit and CI); tests/test_check_pii.py its tests
 .pre-commit-config.yaml         gitleaks, bin/check_pii.py (staged lines and commit message), eslint on web/
-.github/workflows/              vetting.yml (job `scan`) and web.yml (job `check`: lint, typecheck, test, build)
+.github/workflows/              vetting.yml (job `scan`) and web.yml (jobs `check`: lint, typecheck, test, build; `phone`)
 docs/                           specs and plans, local only (gitignored)
 ```
 
@@ -59,7 +60,10 @@ docs/                           specs and plans, local only (gitignored)
 In `web/`: `npm run dev:made-up` (no Clerk, no cluster-notebook), or `npm run dev` with Clerk dev keys and a local
 cluster-notebook (README). Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The schema test
 validates every `gql()` document against `../cluster-notebook/schema.graphql` when that checkout is there. Check real exit
-codes; don't pipe them through `grep`. The personal data check's tests: `pipx run pytest -q tests/test_check_pii.py`.
+codes; don't pipe them through `grep`. Phone tests: `npm run e2e` (Playwright, WebKit on an iPhone, against the
+made-up dev server, `web/e2e/*.e2e.ts`; `npx playwright install webkit` once). tutor-tracker and nucleus-assistant
+have none: ours since #29, where a slow page seemed dead on a phone. The personal data check's tests:
+`pipx run pytest -q tests/test_check_pii.py`.
 
 - Report figures come from cluster-notebook. Add a query to `api.ts` (with `gql()`), the same shape to `madeUp.ts`, and
   export it from `index.ts`; screens import only from `@/lib/clusterNotebook`.

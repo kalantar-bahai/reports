@@ -42,7 +42,8 @@ your Clerk dev user linked to a made-up person.
 2. `cd web && npm install && npm run dev`, then open http://localhost:3000 and sign in. The home page says who
    cluster-notebook thinks you are.
 
-Checks: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` (which runs `npm run check-build` after
+Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e` (phone tests on made-up data; `npx playwright
+install webkit` once) and `npm run build` (which runs `npm run check-build` after
 `next build`). The tests check every GraphQL document the app sends against `../cluster-notebook/schema.graphql`; set
 `CLUSTER_NOTEBOOK_SCHEMA` to point elsewhere. The check is skipped when there is no checkout (as in CI), because
 cluster-notebook is private.
